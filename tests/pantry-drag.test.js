@@ -64,6 +64,15 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   out.srcStore = src ? src.dataset.store : null;
   out.srcIndex = src ? src.dataset.index : null;
 
+  // The count sits in a badge on the icon's top-right corner, apart from the name text.
+  out.badgeText = src ? (src.querySelector(".item-count-badge") || {}).textContent : null;
+  out.cellName = src ? (src.querySelector(".cell-name") || {}).textContent : null;
+  out.cellText = src ? src.textContent : null;
+  if (typeof win.openInventory === "function") win.openInventory();
+  const invSlot = doc.querySelector("#inventory-pack-grid .inventory-slot[data-item]");
+  out.invBadge = invSlot ? (invSlot.querySelector(".item-count-badge") || {}).textContent : null;
+  out.invBadgeCss = /\.item-count-badge\s*\{[^}]*top:\s*3px;[^}]*right:\s*4px/.test(html);
+
   const fire = (el, type, x, y) => {
     el.dispatchEvent(new win.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 }));
   };

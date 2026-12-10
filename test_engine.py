@@ -21128,6 +21128,12 @@ class KitchenPantry(unittest.TestCase):
         self.assertEqual(data["intoPantry"], ["transfer pack 1 pantry 1"])
         self.assertEqual(data["outOfPantry"], ["transfer pantry 1 pack 1"])
         self.assertEqual(data["clickSent"], [])
+        # Item counts are badges on the icon, not part of the name text.
+        self.assertEqual(data["badgeText"], "3")
+        self.assertNotRegex(data["cellName"], r"\d")
+        self.assertIn("turnip", data["cellName"])
+        self.assertEqual(data["invBadge"], "3")
+        self.assertTrue(data["invBadgeCss"])
         self.assertEqual(data["refusedNote"], "The pantry only holds food.")
         self.assertTrue(data["refusedBad"])
 

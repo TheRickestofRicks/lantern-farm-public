@@ -1109,6 +1109,23 @@ PAGE = r"""<!DOCTYPE html>
       object-fit: contain;
       pointer-events: none;
     }
+    .chest-cell, .pack-cell, .inventory-slot { position: relative; }
+    .item-count-badge {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      min-width: 1.15rem;
+      padding: 0 0.3rem;
+      border-radius: 999px;
+      background: #3a2a1a;
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      font-size: 0.7rem;
+      font-weight: 700;
+      line-height: 1.15rem;
+      text-align: center;
+      pointer-events: none;
+    }
     .chest-cell.is-empty, .pack-cell.is-empty { opacity: 0.55; }
     .chest-cell.is-overflow { border-style: dashed; }
     .chest-cell.is-dragging, .pack-cell.is-dragging { opacity: 0.4; }
@@ -2964,6 +2981,17 @@ PAGE = r"""<!DOCTYPE html>
     function cropInfo(kind) {
       return (lastData && lastData.crops && lastData.crops[kind]) || {};
     }
+    // The count lives in a small badge on the icon's top-right corner, not in the name text.
+    function itemNameOnly(key, n, data, slot) {
+      return itemName(key, n, data, slot).replace(/^\d+\s+/, "");
+    }
+    function countBadge(slot) {
+      const badge = document.createElement("span");
+      badge.className = "item-count-badge";
+      badge.setAttribute("aria-label", "count " + (slot.count || 1));
+      badge.textContent = String(slot.count || 1);
+      return badge;
+    }
     function itemName(key, n, data, slot) {
       n = (n == null) ? 1 : n;
       data = data || lastData;
@@ -4524,8 +4552,10 @@ PAGE = r"""<!DOCTYPE html>
         img.alt = "";
         cell.appendChild(img);
         const label = document.createElement("span");
-        label.textContent = itemName(slot.item, Number(slot.count || 0), data, slot);
+        label.className = "cell-name";
+        label.textContent = itemNameOnly(slot.item, Number(slot.count || 0), data, slot);
         cell.appendChild(label);
+        cell.appendChild(countBadge(slot));
       } else {
         cell.classList.add("is-empty");
         cell.textContent = "";
@@ -6782,6 +6812,7 @@ PAGE = r"""<!DOCTYPE html>
         img.width = 48;
         img.height = 48;
         wrap.appendChild(img);
+        wrap.appendChild(countBadge(slot));
         const lab = document.createElement("div");
         lab.textContent = itemLabelFor(slot.item, slot);
         wrap.appendChild(lab);
