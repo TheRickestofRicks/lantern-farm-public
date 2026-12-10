@@ -5,6 +5,106 @@ A tiny text-first farming game. Two players share one farm and take turns.
 A plain-language rulebook, kept in step with the current numbers, is in
 [`docs/RULES.md`](docs/RULES.md).
 
+## Quickstart
+
+**Requirements:** Python 3.10 or newer. Nothing else is needed to play: the
+game, the web page and the MCP server use only the standard library. (Running
+the test suite also needs Pillow; see [Tests](#tests).)
+
+```bash
+git clone https://github.com/TheRickestofRicks/lantern-farm-public.git
+cd lantern-farm-public
+./setup.sh --name1 Ada --name2 Bram          # one setup command (names are yours to pick)
+python3 cli.py new "Our Farm" --first 1      # start a fresh farm; --first 1|2 picks who starts
+python3 cli.py look                          # see the farm
+```
+
+`./setup.sh` checks your Python, then runs `python3 cli.py setup`, which
+writes `config.local.json` (private, gitignored, mode 600) with the two
+player names, who goes first, and a private web key for each player. Run it
+again any time to change names; your keys are kept. Options:
+`--name1`, `--name2`, `--first 1|2`, `--cli-player 1|2` (which player the
+command line plays as; the other one gets the browser), `--port N`
+(default 8790). `./setup.sh --dev` also makes a `.venv` with the test
+packages from `requirements-dev.txt`.
+
+`python3 cli.py new "Farm name"` starts a new farm in its own save slot and
+never overwrites another farm. It also takes `--name1`, `--name2`,
+`--first 1|2` and `--order alternating|ai_first|human_first` (who starts
+each day: alternating, always the command-line player, or always the
+browser player).
+
+### Humans: play in the browser
+
+```bash
+python3 web.py            # or: python3 web.py --port 8800
+python3 cli.py links      # prints each player's private play link
+```
+
+Open your link (it looks like `http://127.0.0.1:8790/?player=player1&key=...`)
+in a browser on the same computer. The key in the link is a password: don't
+share or post it. Click a tile for its actions, or use the keyboard (see
+[Pictures](#pictures)). The page updates by itself when the other player
+moves from the command line.
+
+### Agents with a shell
+
+```bash
+python3 cli.py look                       # the full text view, with legal actions and costs
+python3 cli.py do "move to 2 2"           # one action; prints the result and a fresh look
+python3 cli.py --player player1 do "water"
+python3 cli.py do "end turn: watered the beans"
+```
+
+The CLI plays as the configured command-line player unless you pass
+`--player`. Every action the web page can do is also a `do` command. See
+[How to play](#how-to-play) for more.
+
+### MCP-capable agents
+
+`python3 mcp_server.py` serves the same farm over the Model Context Protocol
+(stdio, or opt-in HTTP on 127.0.0.1 with a bearer token). Tools:
+`farm_look`, `farm_do`, `farm_end_turn`, `farm_journal`, `farm_rules`,
+`farm_forecast`. Setup is in [Connecting the MCP server](#connecting-the-mcp-server).
+
+### Chatbots with no shell or MCP (copy and paste)
+
+Any chat assistant can play by copy and paste:
+
+1. Give the chatbot [`CHATBOT_PROMPT.md`](CHATBOT_PROMPT.md) as its project
+   instructions (or paste it as the first message).
+2. Each turn, export the turn and paste it into the chat:
+   ```bash
+   python3 cli.py export            # the whole turn as one text block
+   python3 cli.py export | pbcopy   # macOS; on Linux: | xclip -selection clipboard
+   ```
+   In the browser: Settings > **Chatbot turn** > **Export turn** > **Copy**.
+3. The chatbot thinks briefly and ends its reply with one line such as
+   `ACTIONS: move w, move n, water, end turn: goodnight`.
+4. Paste the whole reply back:
+   ```bash
+   python3 cli.py import --dry-run < reply.txt   # check only; nothing is saved
+   python3 cli.py import --export  < reply.txt   # play it, then print the next export
+   python3 cli.py import                          # or paste, then Ctrl-D
+   ```
+   In the browser: paste it into the Chatbot turn box and press **Check (dry
+   run)** or **Apply actions**.
+
+Import finds the last `ACTIONS:` line, runs each action in order exactly like
+`cli.py do`, and stops at the first action it cannot read or the game
+refuses, reporting what ran, what failed and why. The export is the same
+every time for the same farm, and never contains keys, config values or file
+paths. Exports are for the player whose turn it is (`--player` to choose);
+imports play as that player too.
+
+## License
+
+Source-available. Personal play and personal modifications are fine. No
+redistribution, no sharing modified versions, no commercial use. Fixes are
+welcome as issues or pull requests. See [LICENSE.md](LICENSE.md) and
+[EULA.md](EULA.md). Third-party software the game uses from your system is
+listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+
 The world lives in a named save slot under `saves/` (gitignored). Both
 players share the active slot. The first live farm is copied into a permanent
 slot called **First Farm** and stays there; starting a new farm creates a
@@ -467,11 +567,24 @@ start as a small plant rather than a seed.
 - `mcp.env.example` — template for the optional HTTP bearer token (`mcp.env` is gitignored)
 - `test_engine.py` — growth, energy, movement, sleep, snacks, turn, weed, config, and MCP tests
 
-Python 3, standard library only.
+- `chatbot.py` — turn export and reply import for chatbots (see `CHATBOT_PROMPT.md`)
+- `onboarding.py` — `cli.py setup` and `cli.py links`
+- `setup.sh` — one-command setup (checks Python, writes your config)
+- `scripts/privacy_scan.py` — checks the tree for private data before publishing
+- `test_chatbot.py`, `test_privacy_scan.py` — tests for the above
+
+Python 3.10+, standard library only to play.
+
+## Tests
 
 ```bash
-python3 test_engine.py
+./setup.sh --dev                     # once: .venv with Pillow (and NumPy for the art scripts)
+.venv/bin/python -m unittest discover -p "test_*.py"
 ```
+
+The browser UI tests in `tests/*.test.js` run from `test_engine.py` when
+Node.js is installed (jsdom is installed into a temporary folder); without
+Node they are skipped.
 
 Tests set `LANTERN_FARM_NO_NOTIFY=1` and point the engine at a temporary
 save, so they never write the live `state.json` and never send a notify ping.
