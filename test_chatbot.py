@@ -22,17 +22,34 @@ from unittest import mock
 
 import engine
 
-_TMP = Path(tempfile.mkdtemp(prefix="lantern-chatbot-tests-"))
-engine.STATE_PATH = _TMP / "state.json"
-engine.LOCK_PATH = _TMP / ".state.lock"
-engine.JOURNAL_ARCHIVE_PATH = _TMP / "journal-archive.json"
-
 import config  # noqa: E402
 
+_TMP = Path(tempfile.mkdtemp(prefix="lantern-chatbot-tests-"))
 _CFG = json.loads(config.EXAMPLE_PATH.read_text(encoding="utf-8"))
 _CFG["players"][0]["name"] = "Ada"
 _CFG["players"][1]["name"] = "Bram"
-config._cache = _CFG
+_SAVED: dict = {}
+
+
+def setUpModule():
+    # Point the engine at a temp save only while these tests run, and put the
+    # other test modules' settings back afterwards (unittest discover shares
+    # one process).
+    _SAVED.update(
+        state=engine.STATE_PATH, lock=engine.LOCK_PATH,
+        archive=engine.JOURNAL_ARCHIVE_PATH, cache=config._cache,
+    )
+    engine.STATE_PATH = _TMP / "state.json"
+    engine.LOCK_PATH = _TMP / ".state.lock"
+    engine.JOURNAL_ARCHIVE_PATH = _TMP / "journal-archive.json"
+    config._cache = copy.deepcopy(_CFG)
+
+
+def tearDownModule():
+    engine.STATE_PATH = _SAVED["state"]
+    engine.LOCK_PATH = _SAVED["lock"]
+    engine.JOURNAL_ARCHIVE_PATH = _SAVED["archive"]
+    config._cache = _SAVED["cache"]
 
 import chatbot  # noqa: E402
 import cli  # noqa: E402
@@ -229,7 +246,6 @@ class Cli(unittest.TestCase):
         patcher = mock.patch.object(config, "LOCAL_PATH", self.local)
         patcher.start()
         self.addCleanup(patcher.stop)
-        self.addCleanup(lambda: setattr(config, "_cache", copy.deepcopy(_CFG)))
 
     def test_new_export_dry_run_and_import(self):
         code, out, _ = run_cli("new", f"Chatbot Farm {id(self)}")
