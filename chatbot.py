@@ -73,7 +73,7 @@ _NUMBERING = re.compile(r"^(?:\d+[.)]|[-*•])\s+")
 def _state_text(state: dict, crops: dict, viewer: str, *, with_notes: bool) -> str:
     from describe import describe_state
 
-    text = describe_state(state, crops, viewer=viewer)
+    text = describe_state(state, crops, viewer=viewer, extras=True)
     if with_notes:
         return text.rstrip("\n")
     # The long "Notes:" rules paragraph at the end of look is in CHATBOT_PROMPT.md.

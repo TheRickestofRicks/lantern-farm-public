@@ -130,26 +130,91 @@ def ensure_http_token() -> str:
 # Tools
 # ---------------------------------------------------------------------------
 
-def farm_look(player: str, path: Path | None = None) -> str:
+def farm_look(
+    player: str,
+    path: Path | None = None,
+    *,
+    full: bool = False,
+    as_json: bool = False,
+    log_lines: int | None = None,
+) -> str:
+    """The short look (no rules paragraph) with the AI-player extras, like `cli.py look`.
+
+    full=True adds the rules paragraph; as_json=True returns structured state.
+    """
     key, err = parse_player(player)
     if err or not key:
         return err or "Say which player is looking."
     with session(write=False, path=path or _STATE_PATH) as (state, crops):
-        return describe_state(state, crops, viewer=key)
+        if as_json:
+            import aiplayer
+            return aiplayer.state_json_text(state, crops, key, load_rules(), log_lines)
+        return describe_state(state, crops, viewer=key, log_lines=log_lines, include_rules=bool(full), extras=True)
+
+
+def farm_rules_text(path: Path | None = None) -> str:
+    """The rules paragraph that `cli.py rules` prints."""
+    from describe import rules_text
+    crops = load_crops()
+    with session(write=False, path=path or _STATE_PATH) as (state, crops):
+        return rules_text(state, crops)
+
+
+def farm_map(player: str, path: Path | None = None) -> str:
+    key, err = parse_player(player)
+    if err or not key:
+        return err or "Say which player is looking."
+    import aiplayer
+    with session(write=False, path=path or _STATE_PATH) as (state, _crops):
+        return aiplayer.world_map(state, key)
+
+
+def farm_plan(player: str, text: str, path: Path | None = None) -> tuple[str, bool]:
+    """Dry run of actions separated by ';' on a copy. Returns (report, invalid)."""
+    key, err = parse_player(player)
+    if err or not key:
+        return err or "Say which player is planning.", True
+    import aiplayer
+    actions = aiplayer.split_actions(text)
+    if not actions:
+        return 'Give one or more actions separated by ";", e.g. "till 1 1; plant 1 1 turnip".', True
+    with session(write=False, path=path or _STATE_PATH) as (state, crops):
+        plan = aiplayer.plan_actions(state, crops, key, actions, load_rules())
+    return aiplayer.format_plan(plan, len(actions)), not plan["valid"]
 
 
 def farm_do(player: str, command: str, path: Path | None = None) -> tuple[bool, str]:
+    """Run one command, or several separated by ';' in order (stops at the first failure)."""
     key, err = parse_player(player)
     if err or not key:
         return False, err or "Say which player is acting."
+    import aiplayer
     dest = path or _STATE_PATH
-    from engine import STATE_PATH
+    actions = aiplayer.split_actions(command)
+    if len(actions) <= 1:
+        with session(write=True, path=dest) as (state, crops):
+            ok, message = do_action(state, crops, command, player=key)
+            # Never ping from a test or alternate save — only the live farm.
+            if ok:
+                maybe_notify_after_end_turn(key, state, ok, state_path=dest)
+            return ok, message
+    lines: list[str] = []
+    code_ok = True
     with session(write=True, path=dest) as (state, crops):
-        ok, message = do_action(state, crops, command, player=key)
-        # Never ping from a test or alternate save — only the live farm.
-        if ok:
-            maybe_notify_after_end_turn(key, state, ok, state_path=dest)
-        return ok, message
+        for index, one in enumerate(actions, 1):
+            ok, message = do_action(state, crops, one, player=key)
+            text = (message or "").strip() or ("Couldn't do that." if not ok else "Done.")
+            lines.append(f"[{index}/{len(actions)}] {one}: {text}")
+            if ok:
+                maybe_notify_after_end_turn(key, state, ok, state_path=dest)
+                continue
+            code_ok = False
+            rest = actions[index:]
+            lines.append(f"Stopped: action {index} ({one}) failed: {text}")
+            if rest:
+                lines.append("Not run: " + "; ".join(rest))
+            break
+    return code_ok, "\n".join(lines)
 
 
 def farm_end_turn(player: str, note: str | None = None, path: Path | None = None) -> tuple[bool, str]:
@@ -285,9 +350,12 @@ TOOL_SPECS = [
     {
         "name": "farm_look",
         "description": (
-            "Describe the farm for a player: day, weather, gold, whose turn, "
+            "Short look at the farm for a player: day, weather, gold, whose turn, "
             "energy, where each player is standing, inventory, every tile, a 7-day forecast, "
-            "legal actions, the last 15 journal notes, and the recent log. "
+            "legal actions, the last 15 journal notes, and the recent log, plus the AI-player "
+            "extras: what changed since your last turn, a bedtime checklist, and locked or hidden "
+            "actions with the reason. The long rules paragraph is left out (use farm_rules_text). "
+            "Set full=true for the rules paragraph, json=true for structured state. "
             "Same text as `python3 cli.py look`."
         ),
         "inputSchema": {
@@ -296,7 +364,10 @@ TOOL_SPECS = [
                 "player": {
                     "type": "string",
                     "description": "Player id (one of: " + ", ".join(known_players()) + ")",
-                }
+                },
+                "full": {"type": "boolean", "description": "Include the long rules paragraph"},
+                "json": {"type": "boolean", "description": "Return structured JSON state instead of text"},
+                "log": {"type": "integer", "description": "How many recent log entries to show (0 to 50)"},
             },
             "required": ["player"],
             "additionalProperties": False,
@@ -305,7 +376,8 @@ TOOL_SPECS = [
     {
         "name": "farm_do",
         "description": (
-            "Run one farm command as a player: move, go cabin, till, plant, "
+            "Run one farm command as a player, or several separated by ';' in order "
+            "(stops at the first failure and says what was not run): move, go cabin, till, plant, "
             "water, harvest, pluck, eat, buy, sell, take, drop, craft, or end turn. You can only "
             "work the tile you are standing on. Same commands and energy costs "
             "as the CLI. Refused if it is not that player's turn."
@@ -420,6 +492,42 @@ TOOL_SPECS = [
         },
     },
     {
+        "name": "farm_plan",
+        "description": (
+            "Dry run: check one or more actions separated by ';' on a copy of the farm and report what would "
+            "happen and the resulting state. Nothing is saved. Same as `python3 cli.py plan`."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "player": {"type": "string", "description": "Player id planning"},
+                "actions": {"type": "string", "description": 'Actions separated by ";", e.g. "till 1 1; plant 1 1 turnip"'},
+            },
+            "required": ["player", "actions"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "farm_map",
+        "description": "Compact one-screen text map of the farm, hills and town with a legend. Same as `python3 cli.py map`.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "player": {"type": "string", "description": "Player id looking (marks [R]/[L])"},
+            },
+            "required": ["player"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "farm_rules_text",
+        "description": (
+            "The long rules paragraph in plain text (the one left out of the short look). "
+            "farm_rules gives the structured JSON version."
+        ),
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
         "name": "farm_rules",
         "description": "Return energy costs, movement and sleep rules, snack caps, crop prices (including raw eat energy, regrow days, and whether a crop is in the shop), and the configured players.",
         "inputSchema": {
@@ -435,7 +543,26 @@ def call_tool(name: str, arguments: dict | None) -> tuple[str, bool]:
     args = arguments or {}
     try:
         if name == "farm_look":
-            return farm_look(str(args.get("player") or "")), False
+            log = args.get("log")
+            try:
+                log_n = None if log is None else int(log)
+            except (TypeError, ValueError):
+                return "log must be a whole number from 0 to 50.", True
+            if log_n is not None and not 0 <= log_n <= 50:
+                return "log must be a whole number from 0 to 50.", True
+            return farm_look(
+                str(args.get("player") or ""),
+                full=bool(args.get("full")),
+                as_json=bool(args.get("json")),
+                log_lines=log_n,
+            ), False
+        if name == "farm_plan":
+            text, bad = farm_plan(str(args.get("player") or ""), str(args.get("actions") or ""))
+            return text, bad
+        if name == "farm_map":
+            return farm_map(str(args.get("player") or "")), False
+        if name == "farm_rules_text":
+            return farm_rules_text(), False
         if name == "farm_do":
             ok, message = farm_do(str(args.get("player") or ""), str(args.get("command") or ""))
             return message, not ok

@@ -376,8 +376,11 @@ Stop it with `kill "$(cat web.pid)"`.
 
 `mcp_server.py` exposes the same farm over the [Model Context Protocol](https://modelcontextprotocol.io/):
 
-- `farm_look(player)` — the full text view for that player, including the last 15 journal notes
-- `farm_do(player, command)` — one command (`move to 1 1`, `till`, `plant strawberry`, `eat strawberry`, `go cabin`, …)
+- `farm_look(player, full?, json?, log?)` — the short text view for that player (no rules paragraph), including the last 15 journal notes and the AI-player extras: "since your last turn", the bedtime checklist near night, and locked or hidden actions with reasons. `full: true` adds the rules paragraph, `json: true` returns structured state.
+- `farm_do(player, command)` — one command (`move to 1 1`, `till`, `plant strawberry`, `eat strawberry`, `go cabin`, …), or several separated by `;` (they run in order and stop at the first failure, saying what was not run)
+- `farm_plan(player, actions)` — dry run of actions separated by `;` on a copy; nothing is saved
+- `farm_map(player)` — a one-screen text map of the farm, hills and town
+- `farm_rules_text()` — the long rules paragraph in plain text
 - `farm_end_turn(player, note?)` — end that player's turn, optional note
 - `farm_journal(season?)` — this year's journal, or one season of it (`fall` means autumn)
 - `farm_rules()` — energy costs, movement and sleep rules, meals and satiety, crops, and configured players
