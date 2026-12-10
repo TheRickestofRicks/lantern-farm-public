@@ -21003,6 +21003,38 @@ class KitchenPantry(unittest.TestCase):
         self.assertTrue(ok, msg)
         self.assertEqual(pantry.pantry_state(self.state)["slots"][0]["count"], 8)
 
+    def test_cooking_ingredients_belong_in_the_pantry(self):
+        """Raw mushrooms and rhubarb are cooking ingredients, so they go in (as is a chestnut, which a recipe uses); seeds, tools and wood do not."""
+        import pantry
+        for item in ("wild_mushroom", "oyster_mushroom", "rhubarb", "chestnut", "turnip", "milk", "dandelion_tea", "wild_onion"):
+            self.assertTrue(pantry.is_pantry_food(item, self.crops, self.rules), item)
+        for item in ("wood", "turnip_seed", "sleeping_bag", "watering_can", None):
+            self.assertFalse(pantry.is_pantry_food(item, self.crops, self.rules), item)
+        self._build()
+        self._pack("wild_mushroom", 5)
+        from inventory import pack_of
+        pack = pack_of(self.state, P1, self.rules)
+        idx = next(i for i, s in enumerate(pack) if s and s.get("item") == "wild_mushroom") + 1
+        ok, msg = self._act(f"transfer pack {idx} pantry 3")
+        self.assertTrue(ok, msg)
+        self.assertEqual(pantry.pantry_state(self.state)["slots"][2], {"item": "wild_mushroom", "count": 5})
+
+    def test_pantry_drag_and_drop_in_the_web_window(self):
+        import web
+        self._build()
+        self._pack("turnip", 3)
+        payload = web.api_payload(self.state, self.crops, player=P1)
+        html = web.render_page(viewer=P1)
+        data = _node_json(self, "pantry-drag.test.js", [payload, html], "lantern-pantry-")
+        self.assertFalse(data["modalHidden"])
+        self.assertEqual(data["pantryCells"], 12)
+        self.assertEqual(data["srcItem"], "turnip")
+        self.assertEqual(data["intoPantry"], ["transfer pack 1 pantry 1"])
+        self.assertEqual(data["outOfPantry"], ["transfer pantry 1 pack 1"])
+        self.assertEqual(data["clickSent"], [])
+        self.assertEqual(data["refusedNote"], "The pantry only holds food.")
+        self.assertTrue(data["refusedBad"])
+
     def test_pantry_food_never_counts_for_mice(self):
         import kotatsu
         self._build()
@@ -21018,6 +21050,26 @@ class KitchenPantry(unittest.TestCase):
         self._build()
         tile = get_cabin_tile(self.state, 3, 2)
         self.assertTrue(tile.get("pantry"))
+        # The art is wired in: the built kitchen picks the pantry overlay, lit or not.
+        import json
+        import packs
+        manifest = json.loads((Path(__file__).resolve().parent / "static" / "packs" / "storybook" / "manifest.json").read_text())
+        for fire, key, want in [
+            (False, "cabin_interior_kitchen_pantry", "overlays/cabin_kitchen_pantry.png"),
+            (True, "cabin_interior_kitchen_lit_pantry", "overlays/cabin_kitchen_pantry_lit.png"),
+            (True, "cabin_interior_kitchen_lit_pantry_on_oak", "overlays/cabin_kitchen_pantry_lit.png"),
+        ]:
+            layers = packs.layers_for_key(key, manifest)
+            self.assertEqual(layers[-1]["file"], want, key)
+        self.state["stove_fueled"] = True
+        self.assertEqual(sprite_key(get_cabin_tile(self.state, 3, 2)), "cabin_interior_kitchen_lit_pantry")
+        self.assertEqual(
+            packs.layers_for_key(sprite_key(get_cabin_tile(self.state, 3, 2)), manifest)[-1]["file"],
+            "overlays/cabin_kitchen_pantry_lit.png",
+        )
+        # The page picks the same overlay names.
+        import web
+        self.assertIn('if (tile === "kitchen" && parsed.pantry) name += "_pantry";', web.render_page())
 
 
 

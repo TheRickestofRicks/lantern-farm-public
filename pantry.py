@@ -51,8 +51,26 @@ def migrate_pantry(state: dict) -> bool:
 
 
 def is_pantry_food(item: str | None, crops=None, rules=None) -> bool:
+    """Food you can eat, fish, or a cooking ingredient (mushrooms, rhubarb, flour...).
+
+    Cooking pulls from the pantry, so raw ingredients that cannot be eaten as they are
+    belong here too. Seeds, tools, wood and tree nuts do not.
+    """
     import kotatsu
-    return kotatsu._is_stored_food(item, crops, rules)
+    from inventory import inedible_until_cooked, recipe_ingredients, recipes
+    if not item:
+        return False
+    if kotatsu._is_stored_food(item, crops, rules):
+        return True
+    if inedible_until_cooked(item, crops, rules):
+        return True
+    try:
+        for rec in recipes(rules).values():
+            if any(name == item for name, _n in recipe_ingredients(rec)):
+                return True
+    except Exception:
+        pass
+    return False
 
 
 def _at_kitchen(state: dict, player: str | None) -> bool:

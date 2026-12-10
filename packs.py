@@ -238,12 +238,12 @@ def layers_for_key(key: str, manifest: dict | None) -> list[dict] | None:
     if parsed.get("kind") == "cabin_interior":
         tile = parsed.get("tile") or "floor"
         if tile != "floor":
-            if parsed.get("fire") and tile in {"fireplace", "kitchen"}:
-                name = f"cabin_{tile}_lit"
-            else:
-                name = f"cabin_{tile}"
+            # The pantry art comes in two forms: cabin_kitchen_pantry and cabin_kitchen_pantry_lit.
+            name = f"cabin_{tile}"
             if tile == "kitchen" and parsed.get("pantry"):
                 name += "_pantry"
+            if parsed.get("fire") and tile in {"fireplace", "kitchen"}:
+                name += "_lit"
             tier = str(parsed.get("tier") or "").strip().lower()
             if tile == "chest" and tier in {"copper", "iron", "gold"}:
                 name = f"cabin_chest_{tier}"

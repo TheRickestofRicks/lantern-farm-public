@@ -702,6 +702,8 @@ PAGE = r"""<!DOCTYPE html>
       color: var(--ok);
     }
     .toast.bad { color: var(--bad); }
+    .pantry-note { min-height: 1.3em; color: var(--ok); }
+    .pantry-note.bad { color: var(--bad); }
     .inv { margin: 0 0 0.8rem; color: var(--ink); }
     .recipe-book {
       margin: 0 0 0.9rem;
@@ -1603,6 +1605,7 @@ PAGE = r"""<!DOCTYPE html>
         <button type="button" class="btn" id="pantry-close">Close</button>
       </div>
       <p class="chest-meta" id="pantry-meta"></p>
+      <p class="chest-meta pantry-note" id="pantry-note" role="status" aria-live="polite"></p>
       <div id="pantry-toolbar"></div>
       <div id="pantry-grid" class="chest-grid"></div>
       <h3 class="shop-section-title">Backpack</h3>
@@ -2331,10 +2334,10 @@ PAGE = r"""<!DOCTYPE html>
         const tile = parsed.tile || "floor";
         if (tile !== "floor") {
           const ov = pack.overlays || {};
-          let name = (parsed.fire && (tile === "fireplace" || tile === "kitchen"))
-            ? ("cabin_" + tile + "_lit")
-            : ("cabin_" + tile);
+          // The pantry art comes in two forms: cabin_kitchen_pantry and cabin_kitchen_pantry_lit.
+          let name = "cabin_" + tile;
           if (tile === "kitchen" && parsed.pantry) name += "_pantry";
+          if (parsed.fire && (tile === "fireplace" || tile === "kitchen")) name += "_lit";
           const tierName = (tile === "chest" && parsed.tier) ? ("cabin_chest_" + parsed.tier) : "";
           if (tile === "table" && (parsed.stage === "crafting" || parsed.stage === "basic" || parsed.stage === "plain")) {
             name = "cabin_table_basic";
@@ -6159,6 +6162,15 @@ PAGE = r"""<!DOCTYPE html>
       const el = $("toast");
       el.textContent = msg || "";
       el.className = "toast" + (ok ? "" : " bad");
+      // The page toast sits behind an open window, so a refusal there (for example "The pantry
+      // only holds food.") would be invisible. Echo it inside the pantry window too.
+      try {
+        const note = $("pantry-note");
+        if (note) {
+          note.textContent = (pantryOpen && msg) ? msg : "";
+          note.classList.toggle("bad", !ok);
+        }
+      } catch (err) {}
     }
 
     async function actCmd(command) {
