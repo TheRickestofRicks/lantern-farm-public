@@ -22074,3 +22074,103 @@ class SoundEffectsWeb(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MusicWeb(unittest.TestCase):
+    """Background music in the web UI: separate mute and volume, gesture-gated, long quiet gaps."""
+
+    def test_music_route_serves_only_music_mp3s(self):
+        import web
+        self.assertIsNotNone(web.safe_audio_file("/static/audio/music/farm_winter.mp3"))
+        for bad in [
+            "/static/audio/music/../till.mp3",
+            "/static/audio/music/../../web.py",
+            "/static/audio/music/",
+            "/static/audio/music/missing.mp3",
+            "/static/audio/music/Farm_winter.mp3",
+            "/static/audio/music/farm_winter.wav",
+            "/static/audio/music/sub/farm_winter.mp3",
+            "/static/audio/other/farm_winter.mp3",
+        ]:
+            self.assertIsNone(web.safe_audio_file(bad), bad)
+
+    def test_page_has_music_controls(self):
+        import web
+        html = web.render_page()
+        for needle in ['id="music-toggle"', 'id="music-enabled"', 'id="music-volume"',
+                       "musicOnRender(data);", "lantern-farm-music", "initMusicControls();"]:
+            self.assertIn(needle, html)
+
+    def test_jsdom_music_behaviour(self):
+        import web
+        crops = load_crops()
+        rules = load_rules()
+        state = fresh_state(crops, weather_seed=1, rules=rules)
+        state["current_player"] = P1
+        payload = web.api_payload(state, crops, player=P1)
+        html = web.render_page(viewer=P1)
+        data = _node_json(self, "music-ui.test.js", [payload, html], "lantern-music-")
+        # Defaults: on, lowish, quiet gaps of one to three minutes between tracks.
+        self.assertEqual(data["defaultVolume"], 0.25)
+        self.assertEqual(data["toggle"], "true")
+        self.assertEqual(data["slider"], "25")
+        self.assertTrue(data["box"])
+        self.assertEqual(data["timing"]["gapMin"], 60000)
+        self.assertEqual(data["timing"]["gapMax"], 180000)
+        # Every listed track exists, is small enough for the repo and is served.
+        self.assertTrue(data["manifest"])
+        for entry in data["manifest"]:
+            self.assertRegex(entry["id"], r"^[a-z0-9_]+$")
+            self.assertIn(entry["kind"], ("theme", "sunrise", "sunset"))
+            self.assertIn(entry["group"], ("farm", "hills", "cave", "town"))
+            path = web.AUDIO_ROOT / "music" / f"{entry['id']}.mp3"
+            if entry["id"].startswith(("t_", "s_")):
+                continue
+            self.assertTrue(path.is_file(), entry["id"])
+            self.assertLess(path.stat().st_size, 1024 * 1024, entry["id"])
+        # Gesture gating.
+        self.assertEqual(data["beforeGesture"], [])
+        self.assertEqual(data["afterGesture"], ["farm_winter"])
+        self.assertEqual(data["trackVolume"], 0.25)
+        self.assertEqual(data["soundVolumeUntouched"], 0.6)
+        self.assertFalse(data["firstLoop"])
+        # A quiet gap after a track, then another one.
+        self.assertEqual(data["duringGap"], 0)
+        self.assertGreaterEqual(data["afterGap"], 1)
+        # Track choice.
+        pick = data["pick"]
+        self.assertEqual(pick["farmWinter"], "farm_winter")
+        self.assertEqual(pick["farmSpring"], "t_farm_spring")
+        self.assertEqual(pick["farmNight"], "t_farm_night")
+        self.assertEqual(pick["farmRain"], "t_farm_rain")
+        self.assertEqual(pick["hills"], "t_hills")
+        self.assertEqual(pick["cave"], "t_cave")
+        self.assertEqual(pick["town"], "t_town")
+        self.assertIn(pick["farmSummerFallback"], ("farm_winter", "t_farm_spring"))
+        self.assertEqual(data["noRepeat"], "t_hills2")
+        self.assertEqual(data["ctxRain"]["mood"], "rain")
+        # Sunrise and sunset pieces.
+        self.assertEqual(data["sunrise"], ["s_rise"])
+        self.assertEqual(data["sunset"], ["s_set"])
+        self.assertEqual(data["sunsetOnce"], 0)
+        # Area changes fade out; the cabin is part of the farm, so it keeps playing.
+        self.assertTrue(data["playingBeforeArea"])
+        self.assertTrue(data["fadingVolume"])
+        self.assertTrue(data["fadedPaused"])
+        self.assertEqual(data["cavePlayed"], "t_cave")
+        self.assertTrue(data["cabinKeepsPlaying"])
+        # Own mute and volume, remembered, separate from the sound effects.
+        self.assertEqual(data["mutedStored"], "0")
+        self.assertIsNone(data["soundStoredAfterMute"])
+        self.assertEqual(data["mutedToggle"], "false")
+        self.assertFalse(data["mutedBox"])
+        self.assertTrue(data["mutedPaused"])
+        self.assertEqual(data["mutedSilent"], 0)
+        self.assertEqual(data["volumeStored"], "0.4")
+        self.assertEqual(data["volumeLabel"], "40%")
+        self.assertEqual(data["soundVolumeStored"], "0.6")
+        self.assertTrue(data["resumed"])
+        self.assertEqual(data["resumedVolume"], 0.4)
+        self.assertTrue(data["brokenOk"])
+        self.assertEqual(data["storedOff"], "false")
+        self.assertEqual(data["storedVolume"], "50")

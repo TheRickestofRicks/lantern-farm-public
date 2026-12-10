@@ -36,7 +36,8 @@ with help from image-generation tools. It is covered by
 ## Sound
 
 The sound effects in `static/audio/` were made by the authors, Rick and Lumen,
-with ElevenLabs (sound effects). They are covered by [LICENSE.md](LICENSE.md).
+with ElevenLabs (sound effects). The instrumental music in `static/audio/music/` was
+made by the authors with ElevenLabs Music. All of it is covered by [LICENSE.md](LICENSE.md).
 
 ## Fonts
 

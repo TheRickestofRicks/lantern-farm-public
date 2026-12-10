@@ -572,7 +572,7 @@ start as a small plant rather than a seed.
 - `saves.py` — named save slots (list, new, switch, rename)
 - `cli.py` — command line (default player from config)
 - `web.py` — local http.server on port 8790 (default player from config)
-- `static/audio/` — short sound effects for the web page (made with ElevenLabs)
+- `static/audio/` — short sound effects for the web page, and `static/audio/music/` — the instrumental music themes (all made with ElevenLabs)
 - `mcp_server.py` — MCP tools for the same engine and save
 - `mcp.env.example` — template for the optional HTTP bearer token (`mcp.env` is gitignored)
 - `test_engine.py` — growth, energy, movement, sleep, snacks, turn, weed, config, and MCP tests

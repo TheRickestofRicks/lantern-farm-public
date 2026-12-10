@@ -3350,6 +3350,7 @@ PAGE = r"""<!DOCTYPE html>
     function render(data) {
       lastData = data;
       try { syncAmbient(data); } catch (err) {}
+      try { musicOnRender(data); } catch (err) {}
       // The tile cursor belongs to one map; when the view changes area (cabin to farm, a new
       // mine floor) clear it so it falls back to your own tile.
       const viewKey = currentArea(data) + ":" + ((data && data.view_floor) || "");
@@ -5674,6 +5675,7 @@ PAGE = r"""<!DOCTYPE html>
         document.removeEventListener(type, onFirstGesture, true);
       });
       try { syncAmbient(); } catch (err) {}
+      try { musicKick(); } catch (err) {}
     }
 
     function initSoundControls() {
@@ -5841,6 +5843,305 @@ PAGE = r"""<!DOCTYPE html>
           if (started && typeof started.catch === "function") started.catch(function () {});
         }
       } catch (err) {}
+    }
+
+    // Music: soft instrumental themes with long quiet gaps (never a constant loop). It has its
+    // own mute and volume, starts only after your first click or key press, picks a track by
+    // area, season, time of day and rain, fades out when you change area, and marks sunrise and
+    // sunset with a short piece. Everything is best-effort and never affects play.
+    const MUSIC_ON_STORAGE = "lantern-farm-music";
+    const MUSIC_VOLUME_STORAGE = "lantern-farm-music-volume";
+    const MUSIC_DEFAULT_VOLUME = 0.25;
+    const MUSIC_TIMING = {
+      gapMin: 60000, gapMax: 180000,          // quiet time between tracks
+      firstMin: 5000, firstMax: 15000,        // delay before the first track after a gesture
+      areaMin: 6000, areaMax: 14000,          // delay after an area change faded the music out
+      stingGapMin: 20000, stingGapMax: 60000, // quiet time after a sunrise/sunset piece
+      fadeMs: 2500, quickFadeMs: 1200, muteFadeMs: 400
+    };
+    // kind: theme (random play), sunrise or sunset (pieces). group: farm, hills, cave or town.
+    // season and mood (day, night, rain) are optional; a track without them fits any.
+    const MUSIC_TRACKS = [
+      {id: "farm_winter", group: "farm", season: "winter", kind: "theme"}
+    ];
+    const MUSIC_GROUP_FOR_AREA = {farm: "farm", cabin: "farm", cellar: "farm", hills: "hills", mine: "cave", town: "town"};
+    let musicOn = true;
+    let musicVolume = MUSIC_DEFAULT_VOLUME;
+    let musicAudio = null;      // the element playing now (a track or a sting)
+    let musicNow = null;        // its manifest entry
+    let musicLastId = null;
+    let musicTimer = null;
+    let musicFadeTimer = null;
+    let musicPrev = null;       // {day, minute, group} from the last render
+    let musicSunsetDay = null;
+    const musicBroken = {};
+
+    function loadMusicSettings() {
+      try {
+        musicOn = localStorage.getItem(MUSIC_ON_STORAGE) !== "0";
+      } catch (err) { musicOn = true; }
+      try {
+        const raw = localStorage.getItem(MUSIC_VOLUME_STORAGE);
+        const v = raw === null ? NaN : Number(raw);
+        musicVolume = (isFinite(v) && v >= 0 && v <= 1) ? v : MUSIC_DEFAULT_VOLUME;
+      } catch (err) { musicVolume = MUSIC_DEFAULT_VOLUME; }
+    }
+
+    function syncMusicControls() {
+      const toggle = $("music-toggle");
+      if (toggle) {
+        toggle.setAttribute("aria-pressed", musicOn ? "true" : "false");
+        toggle.innerHTML = musicOn ? "&#127925; Music" : "&#127925; Music off";
+        toggle.title = musicOn ? "Turn the music off on this device" : "Turn the music on for this device";
+      }
+      const box = $("music-enabled");
+      if (box) box.checked = musicOn;
+      const slider = $("music-volume");
+      if (slider) slider.value = String(Math.round(musicVolume * 100));
+      const label = $("music-volume-label");
+      if (label) label.textContent = Math.round(musicVolume * 100) + "%";
+    }
+
+    function musicRandom(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    function musicCanPlay() {
+      return !!(musicOn && musicVolume > 0 && userGesture && typeof window.Audio === "function");
+    }
+
+    function musicContext(data) {
+      data = data || lastData;
+      const area = data ? standingFrom(data).area : "farm";
+      const state = (data && data.state) || {};
+      const time = (data && data.time) || {};
+      const weather = state.weather || "sun";
+      return {
+        group: MUSIC_GROUP_FOR_AREA[area] || "farm",
+        season: state.season || null,
+        mood: (weather === "rain" || weather === "storm") ? "rain" : (time.night ? "night" : "day")
+      };
+    }
+
+    // Pick a theme: the area's group first (farm as the fallback), a mood that matches (rain over
+    // night over day; a track with no mood fits any), a season that matches (or none), and never
+    // the track that just played when there is another choice.
+    function musicPick(ctx) {
+      const themes = MUSIC_TRACKS.filter(function (t) {
+        return t.kind === "theme" && !musicBroken[t.id];
+      });
+      const fits = function (t, strictSeason) {
+        if (t.mood && t.mood !== ctx.mood) return false;
+        if (strictSeason && t.season && t.season !== ctx.season) return false;
+        return true;
+      };
+      const groups = ctx.group === "farm" ? ["farm"] : [ctx.group, "farm"];
+      for (let pass = 0; pass < 2; pass++) {
+        for (let g = 0; g < groups.length; g++) {
+          let pool = themes.filter(function (t) { return t.group === groups[g] && fits(t, pass === 0); });
+          if (!pool.length) continue;
+          // Prefer an exact mood and season over the generic ones.
+          const score = function (t) { return (t.mood === ctx.mood ? 2 : 0) + (t.season === ctx.season ? 1 : 0); };
+          const best = Math.max.apply(null, pool.map(score));
+          pool = pool.filter(function (t) { return score(t) === best; });
+          const others = pool.filter(function (t) { return t.id !== musicLastId; });
+          if (others.length) pool = others;
+          return pool[Math.floor(Math.random() * pool.length)];
+        }
+      }
+      return null;
+    }
+
+    function musicClearTimer() {
+      if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+    }
+
+    function musicSchedule(delayMs) {
+      musicClearTimer();
+      if (!musicCanPlay()) return;
+      musicTimer = setTimeout(function () { musicTimer = null; musicStartTrack(); }, delayMs);
+    }
+
+    function musicScheduleGap() {
+      musicSchedule(musicRandom(MUSIC_TIMING.gapMin, MUSIC_TIMING.gapMax));
+    }
+
+    function musicStop() {
+      if (musicFadeTimer) { clearInterval(musicFadeTimer); musicFadeTimer = null; }
+      if (musicAudio) {
+        try { musicAudio.pause(); } catch (err) {}
+      }
+      musicAudio = null;
+      musicNow = null;
+    }
+
+    // Fade whatever is playing to silence over ms, then stop it and call done.
+    function musicFadeOut(ms, done) {
+      const audio = musicAudio;
+      if (!audio) { if (done) done(); return; }
+      if (musicFadeTimer) { clearInterval(musicFadeTimer); musicFadeTimer = null; }
+      const steps = Math.max(1, Math.round(ms / 100));
+      let n = 0;
+      const startVol = audio.volume;
+      musicFadeTimer = setInterval(function () {
+        n += 1;
+        try { audio.volume = Math.max(0, startVol * (1 - n / steps)); } catch (err) {}
+        if (n >= steps) {
+          clearInterval(musicFadeTimer);
+          musicFadeTimer = null;
+          if (musicAudio === audio) musicStop();
+          else { try { audio.pause(); } catch (err) {} }
+          if (done) done();
+        }
+      }, ms / steps);
+    }
+
+    function musicPlayEntry(entry, afterEnded) {
+      try {
+        const audio = new window.Audio("/static/audio/music/" + entry.id + ".mp3");
+        audio.preload = "auto";
+        audio.volume = Math.max(0, Math.min(1, musicVolume));
+        musicAudio = audio;
+        musicNow = entry;
+        audio.addEventListener("ended", function () {
+          if (musicAudio !== audio) return;
+          musicAudio = null;
+          musicNow = null;
+          afterEnded();
+        });
+        audio.addEventListener("error", function () {
+          musicBroken[entry.id] = true;
+          if (musicAudio !== audio) return;
+          musicAudio = null;
+          musicNow = null;
+          afterEnded();
+        });
+        const started = audio.play();
+        if (started && typeof started.catch === "function") {
+          started.catch(function () {
+            if (musicAudio === audio) { musicAudio = null; musicNow = null; afterEnded(); }
+          });
+        }
+        return true;
+      } catch (err) {
+        musicAudio = null;
+        musicNow = null;
+        return false;
+      }
+    }
+
+    function musicStartTrack() {
+      try {
+        if (!musicCanPlay() || musicAudio) return;
+        const entry = musicPick(musicContext());
+        if (!entry) { musicScheduleGap(); return; }
+        musicLastId = entry.id;
+        if (!musicPlayEntry(entry, musicScheduleGap)) musicScheduleGap();
+      } catch (err) {}
+    }
+
+    // A short sunrise or sunset piece: fade the current track out quickly, play it, then a quiet gap.
+    function musicSting(kind) {
+      try {
+        if (!musicCanPlay()) return false;
+        if (musicNow && musicNow.kind === kind) return false;
+        const pool = MUSIC_TRACKS.filter(function (t) { return t.kind === kind && !musicBroken[t.id]; });
+        if (!pool.length) return false;
+        const entry = pool[Math.floor(Math.random() * pool.length)];
+        musicClearTimer();
+        const go = function () {
+          if (!musicCanPlay()) return;
+          const after = function () {
+            musicSchedule(musicRandom(MUSIC_TIMING.stingGapMin, MUSIC_TIMING.stingGapMax));
+          };
+          if (!musicPlayEntry(entry, after)) after();
+        };
+        if (musicAudio) musicFadeOut(MUSIC_TIMING.quickFadeMs, go);
+        else go();
+        return true;
+      } catch (err) { return false; }
+    }
+
+    // Called on every render: notices a new day (sunrise piece), the sun going down (sunset piece)
+    // and a change of area (fade out), and gets the first track going once you have clicked.
+    function musicOnRender(data) {
+      try {
+        const ctx = musicContext(data);
+        const day = data && data.state ? Number(data.state.day) : NaN;
+        const time = data && data.time;
+        const minute = time && time.minute != null ? Number(time.minute) : NaN;
+        const sunset = time && time.sunset != null ? Number(time.sunset) : NaN;
+        const prev = musicPrev;
+        musicPrev = {day: day, minute: minute, group: ctx.group};
+        if (!prev) { musicKick(); return; }
+        if (isFinite(day) && isFinite(prev.day) && day > prev.day) {
+          musicSunsetDay = null;
+          musicSting("sunrise");
+          return;
+        }
+        if (isFinite(day) && isFinite(minute) && isFinite(prev.minute) && isFinite(sunset)
+            && prev.minute < sunset && minute >= sunset && musicSunsetDay !== day) {
+          musicSunsetDay = day;
+          if (musicSting("sunset")) return;
+        }
+        if (prev.group !== ctx.group && musicAudio && musicNow && musicNow.kind === "theme") {
+          musicClearTimer();
+          musicFadeOut(MUSIC_TIMING.fadeMs, function () {
+            musicSchedule(musicRandom(MUSIC_TIMING.areaMin, MUSIC_TIMING.areaMax));
+          });
+          return;
+        }
+        musicKick();
+      } catch (err) {}
+    }
+
+    // Make sure a track is on its way if music is allowed and nothing is playing or scheduled.
+    function musicKick() {
+      try {
+        if (!musicCanPlay() || musicAudio || musicTimer || musicFadeTimer) return;
+        musicSchedule(musicRandom(MUSIC_TIMING.firstMin, MUSIC_TIMING.firstMax));
+      } catch (err) {}
+    }
+
+    function setMusicOn(on) {
+      musicOn = !!on;
+      try { localStorage.setItem(MUSIC_ON_STORAGE, musicOn ? "1" : "0"); } catch (err) {}
+      syncMusicControls();
+      if (!musicOn) {
+        musicClearTimer();
+        musicFadeOut(MUSIC_TIMING.muteFadeMs);
+      } else {
+        if (musicFadeTimer) musicStop();
+        musicKick();
+      }
+    }
+
+    function setMusicVolume(v) {
+      const n = Number(v);
+      if (!isFinite(n)) return;
+      musicVolume = Math.max(0, Math.min(1, n));
+      try { localStorage.setItem(MUSIC_VOLUME_STORAGE, String(musicVolume)); } catch (err) {}
+      syncMusicControls();
+      if (musicVolume <= 0) {
+        musicClearTimer();
+        musicFadeOut(MUSIC_TIMING.muteFadeMs);
+      } else {
+        if (musicAudio && !musicFadeTimer) { try { musicAudio.volume = musicVolume; } catch (err) {} }
+        musicKick();
+      }
+    }
+
+    function initMusicControls() {
+      loadMusicSettings();
+      syncMusicControls();
+      const toggle = $("music-toggle");
+      if (toggle) toggle.addEventListener("click", function () { setMusicOn(!musicOn); });
+      const box = $("music-enabled");
+      if (box) box.addEventListener("change", function () { setMusicOn(box.checked); });
+      const slider = $("music-volume");
+      if (slider) slider.addEventListener("input", function () {
+        setMusicVolume(Number(slider.value) / 100);
+      });
     }
 
     function showToast(msg, ok) {
@@ -7467,6 +7768,7 @@ PAGE = r"""<!DOCTYPE html>
     initArtPackControl();
     initStreamerControl();
     initSoundControls();
+    initMusicControls();
     initLogExport();
     initChatbotTurn();
     restoreRecentNotesOpen();
