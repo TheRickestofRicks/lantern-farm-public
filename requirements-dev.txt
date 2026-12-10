@@ -1,0 +1,4 @@
+# Optional: only for running the test suite and redrawing Classic art.
+# Install into a virtual environment with:  ./setup.sh --dev
+Pillow>=10      # image checks in test_engine.py; static/classic/sources/draw_*.py
+numpy>=1.26     # static/classic/sources/draw_rings.py only

@@ -1,0 +1,4 @@
+# Lantern Farm needs no third-party packages to play.
+# The game, the web server, the MCP server and chatbot export/import use only
+# the Python 3 standard library. For running the tests and the art scripts,
+# see requirements-dev.txt.
