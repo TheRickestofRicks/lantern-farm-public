@@ -23,6 +23,16 @@ engine.STATE_PATH = _TEST_DIR / "state.json"
 engine.LOCK_PATH = _TEST_DIR / ".state.lock"
 engine.JOURNAL_ARCHIVE_PATH = _TEST_DIR / "journal-archive.json"
 
+# Tests use fixed, distinct player names. They never depend on (or reveal) a
+# local config.local.json, and streamer-mode aliases ("Player 1", "Player 2")
+# never collide with the names being hidden.
+import config as _config
+
+_TEST_CONFIG = json.loads(_config.EXAMPLE_PATH.read_text(encoding="utf-8"))
+_TEST_CONFIG["players"][0]["name"] = "Ada"
+_TEST_CONFIG["players"][1]["name"] = "Bram"
+_config._cache = _TEST_CONFIG
+
 from config import display_name, player_ids, starting_player as config_starting_player
 
 P1, P2 = player_ids()[0], player_ids()[1]
@@ -11249,8 +11259,6 @@ class ChestnutHarvestable20261202(unittest.TestCase):
         # The old overlay stays as a fallback for a bare chestnut or another tree.
         self.assertTrue((root / "static/packs/storybook" / man["overlays"]["forage_chestnut"]).is_file())
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class EastMarketTown(unittest.TestCase):
@@ -21682,3 +21690,7 @@ class GreenhousePlots(unittest.TestCase):
         self.assertNotIn("greenhouse", saved["tiles"][0][0])
         old = fresh_state(self.crops, weather_seed=3, rules=self.rules)
         self.assertFalse(any(t.get("greenhouse") for _r, _c, t in engine.iter_tiles(old)))
+
+
+if __name__ == "__main__":
+    unittest.main()
