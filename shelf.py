@@ -45,7 +45,8 @@ def at_chest(state: dict, player: str | None) -> bool:
 def _parts(slot):
     if not slot or not slot.get("item"):
         return None, 0, None, None
-    return slot.get("item"), int(slot.get("count") or 1), slot.get("tier"), slot.get("enchant")
+    from inventory import stack_tool_tier, stack_enchant
+    return slot.get("item"), int(slot.get("count") or 1), stack_tool_tier(slot), stack_enchant(slot)
 
 
 def _placard(slot) -> dict:
@@ -97,12 +98,34 @@ def move_shelf_slot(state, player, src, src_i, dest, dest_i, rules=None, crops=N
         put(pack, si - 1, item, count - 1, tier, enchant)
         msg = f"{display_name(player)} puts {item_name(item, 1, crops, rules, state=state)} on the keepsake shelf."
     else:
-        from inventory import max_stack_for, pack_space_for
-        if d_item:
-            return False, "That backpack slot is taken. Use an empty backpack slot."
-        if not pack_space_for(state, player, item, 1, rules):
-            return False, "Your backpack is full."
-        put(pack, di - 1, item, 1, tier, enchant)
+        # Take a keepsake down into the backpack. Either it lands in the pack, or the
+        # move is refused and it stays on the shelf. Nothing is ever deleted.
+        from inventory import max_stack_for
+        pack = pack_of(state, player, rules)  # live list (pack_of rebuilds it)
+        dest_slot = pack[di - 1]
+        d_item, d_count, d_tier, d_enchant = _parts(dest_slot)
+        cap = max_stack_for(item, in_chest=False, rules=rules)
+        if not d_item:
+            put(pack, di - 1, item, 1, tier, enchant)
+        elif d_item == item and d_tier == tier and d_enchant == enchant and d_count < cap:
+            put(pack, di - 1, item, d_count + 1, tier, enchant)
+        else:
+            # The chosen slot can't take it: use a matching stack or an empty slot elsewhere.
+            target = None
+            for i, other in enumerate(pack):
+                o_item, o_count, o_tier, o_enchant = _parts(other)
+                if o_item == item and o_tier == tier and o_enchant == enchant and o_count < cap:
+                    target = i
+                    break
+            if target is None:
+                for i, other in enumerate(pack):
+                    if not (other and other.get("item")):
+                        target = i
+                        break
+            if target is None:
+                return False, "Your backpack is full, so the keepsake stays on the shelf."
+            o_item, o_count, o_tier, o_enchant = _parts(pack[target])
+            put(pack, target, item, (o_count + 1) if o_item else 1, tier, enchant)
         shelf[si - 1] = None
         msg = f"{display_name(player)} takes {item_name(item, 1, crops, rules, state=state)} down from the keepsake shelf."
     sync_inventory_view(state, rules)
