@@ -6317,7 +6317,7 @@ def do_move_command(
     if words and words[0] == "to":
         words = words[1:]
     if not words:
-        return False, "Usage: move up/down/left/right, move to <row> <col>, go cabin, or go town"
+        return False, "Usage: move up/down/left/right (or n/s/e/w), move to <row> <col>, go cabin, or go town"
     from hills import normalize_direction
     if len(words) == 1 and (words[0] in MOVE_DELTA or normalize_direction(words[0]) in MOVE_DELTA):
         return move_one(state, player, words[0], rules)
@@ -6364,7 +6364,7 @@ def do_move_command(
         return ok, msg
     if len(words) == 2:
         return move_to(state, player, words[0], words[1], rules)
-    return False, "Usage: move up/down/left/right, move to <row> <col>, go cabin, or go town"
+    return False, "Usage: move up/down/left/right (or n/s/e/w), move to <row> <col>, go cabin, or go town"
 
 
 def eat(

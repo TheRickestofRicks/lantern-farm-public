@@ -120,6 +120,11 @@ DIR_ALIASES = {
     "down": "down",
     "left": "left",
     "right": "right",
+    # One-letter compass shorthands (move n, move w), used by chatbot replies.
+    "n": "up",
+    "s": "down",
+    "e": "right",
+    "w": "left",
 }
 
 
