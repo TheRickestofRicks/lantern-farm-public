@@ -1,6 +1,6 @@
 """Kitchen cooking window: toss ingredients, cooking skill, and recipe learning.
 
-LUM-119. Cooking at the kitchen is a popup like the crafting table. You toss
+Cooking at the kitchen is a popup like the crafting table. You toss
 ingredients into the pot. An exact recipe match makes that dish; anything else
 makes a weak Ingredient Soup. Recipes are learned when your cooking level
 reaches the recipe's level, and the right ingredients (tossed, or held at the

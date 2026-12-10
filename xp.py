@@ -150,7 +150,7 @@ def magic_ring_xp(rules: dict | None = None) -> int:
 
 
 def magic_runestone_xp(rules: dict | None = None) -> int:
-    """Magic XP for each runestone crafted at the Creation Table (LUM-127)."""
+    """Magic XP for each runestone crafted at the Creation Table."""
     return _amount(_section("magic", rules), "runestone", 5)
 
 

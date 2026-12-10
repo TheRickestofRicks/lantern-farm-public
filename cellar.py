@@ -1,4 +1,4 @@
-"""Cabin cellar: a bare cobblestone room under the cabin (LUM-114).
+"""Cabin cellar: a bare cobblestone room under the cabin.
 
 Stand at cabin row 1 col 3 and `build cellar` (8 wood and 16 stone, 25 energy).
 The room starts bare — no casks, drying racks, or other furniture yet. Walking

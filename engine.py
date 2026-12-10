@@ -827,7 +827,7 @@ def upcoming_homesickness_penalty(state: dict, player: str, rules: dict | None =
         return 0, 0, True
     nights = player_nights_away(state, player, rules) + 1
     nxt = min(cap, step * max(0, nights - 1))
-    # LUM-132: a lit porch lantern softens tonight's homesickness (stacks are kept).
+    # a lit porch lantern softens tonight's homesickness (stacks are kept).
     import porch
     relief = porch.porch_homesickness_relief(state, nxt, rules)
     return nxt - relief, nxt, False
@@ -864,7 +864,7 @@ def preview_wake_energy(state: dict, player: str, rules: dict | None = None) -> 
         0,
         max_energy(rules) + ring_energy_bonus(state, player, rules) - int(proj["debt_after"]),
     )
-    # LUM-122: a 12-hour collapse (24h awake or sleep debt 100) is a normal
+    # a 12-hour collapse (24h awake or sleep debt 100) is a normal
     # pass-out at the drop spot: half energy, no comforts, homesickness applies.
     if (
         daytime.is_exhaustion_passout(state, player, rules)
@@ -943,7 +943,7 @@ def apply_cabin_comfort(state: dict, rules: dict | None = None) -> dict:
         fed[name] = bool(ate and slept)
         tea[name] = bool(drank and slept)
         if passed_out:
-            # LUM-122: half energy, no comforts, no sleeping-bag cap.
+            # half energy, no comforts, no sleeping-bag cap.
             wake[name] = min(faint, max(0, base + ring_energy_bonus(state, name, rules) - debt))
         elif slept:
             wake[name] = (
@@ -3068,7 +3068,7 @@ def apply_new_day_turns(state: dict, rules: dict | None = None) -> None:
         slept = is_cabin_place(area, row, col)
         passed_out_long = bool(prev.get("long_passout")) or daytime.is_exhaustion_passout(state, key, rules)
         if passed_out_long:
-            # LUM-122: a 12-hour collapse is a normal pass-out at the drop
+            # a 12-hour collapse is a normal pass-out at the drop
             # spot — not a cabin night, and not a sleeping-bag rest.
             slept = False
             spawned = False
@@ -3099,7 +3099,7 @@ def apply_new_day_turns(state: dict, rules: dict | None = None) -> None:
             )
             if season_changed and not passed_out_long:
                 # Evict everyone, including sleeping-bag users, before the mine re-rolls.
-                # A 12-hour collapse stays on that mine floor tile (LUM-122).
+                # A 12-hour collapse stays on that mine floor tile.
                 area, row, col, floor = wake_place_after_mine_passout(
                     state, rules, season_changed=True
                 )
@@ -3422,7 +3422,7 @@ def migrate_renamed_items(state: dict, rules: dict | None = None) -> bool:
 
 
 def migrate_cooking_skill(state: dict) -> bool:
-    """LUM-119: every player gets a cooking XP entry (0), and the pluck roll counter exists."""
+    """every player gets a cooking XP entry (0), and the pluck roll counter exists."""
     changed = False
     players = state.get("players")
     if isinstance(players, dict):
@@ -3790,7 +3790,7 @@ def end_turn(
         prior_year = year_for_day(int(state.get("day") or 1), crops)
         _ok, _day_msg = advance_day(state, crops, rules)
         apply_new_day_turns(state, rules)
-        # LUM-132: homesickness above already counted the lit porch lantern.
+        # homesickness above already counted the lit porch lantern.
         import porch
         for porch_note in porch.dawn_porch_light(state):
             log_append(state, porch_note, None)
@@ -5102,7 +5102,7 @@ def new_weed_count_for_day(day: int, rules: dict | None = None) -> int:
 
 
 def migrate_weeds_to_dandelions(state: dict) -> bool:
-    """LUM-116: existing farm weeds become dandelions. Same stages and plots."""
+    """existing farm weeds become dandelions. Same stages and plots."""
     changed = False
     for _r, _c, tile in iter_tiles(state):
         if tile.get("type") != "soil":
@@ -6634,7 +6634,7 @@ FLOWER_GIFT_NOTES = {
 
 
 def flower_gift_note(item: str | None, receiver: str | None) -> str:
-    """LUM-116: a warm line when a wildflower is given. Flavour only; no comfort bonus yet."""
+    """a warm line when a wildflower is given. Flavour only; no comfort bonus yet."""
     template = FLOWER_GIFT_NOTES.get(item or "")
     if not template:
         return ""
@@ -9027,7 +9027,7 @@ def _porch_after_action(
     rules: dict | None = None,
     msg: str = "",
 ) -> str:
-    """LUM-132: Lantern's Beckon for climbs, the elevator, and mine/cabin doors.
+    """Lantern's Beckon for climbs, the elevator, and mine/cabin doors.
 
     Walking is handled inside the move functions. Any other successful action
     breaks the run of consecutive homeward steps.

@@ -1,4 +1,4 @@
-"""LUM-132: the porch light (Lumen's idea, 2026-12-03).
+"""The porch light.
 
 Light the cabin door lantern at dusk. While it is lit:
 - a partner sleeping away has homesickness softened (one homesickness step less

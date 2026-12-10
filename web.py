@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Lantern Farm image view — a tiny local web server.
 
-Binds 127.0.0.1:8790, plus any extra hosts in config.local.json and a
-tailnet IPv4 when `tailscale` is on the PATH.
+Binds 127.0.0.1:8790 by default. Tailnet or LAN addresses are opt-in:
+list them under `bind.hosts` (or `bind.host`) in config.local.json. There is
+no auto-detection.
 The page polls /api/state so it updates when the other player acts through the CLI.
 Default player, theme, and copy come from config.local.json.
 """
@@ -62,37 +63,49 @@ PORT = 8790
 LOCAL_HOST = "127.0.0.1"
 
 
-def _tailnet_ipv4() -> str | None:
-    """Best-effort tailnet IPv4, if the tailscale CLI is present. Never hardcoded."""
-    import shutil
-    import subprocess
-    exe = shutil.which("tailscale")
-    if not exe:
-        return None
-    try:
-        out = subprocess.check_output([exe, "ip", "-4"], text=True, timeout=2)
-    except (OSError, subprocess.SubprocessError, subprocess.TimeoutExpired):
-        return None
-    for token in out.split():
-        parts = token.split(".")
-        if len(parts) == 4 and all(p.isdigit() and 0 <= int(p) <= 255 for p in parts):
-            return token
-    return None
+def _bind_config() -> dict:
+    from config import load_config
+    cfg = load_config().get("bind") or {}
+    return cfg if isinstance(cfg, dict) else {}
+
+
+def extra_bind_hosts() -> list[str]:
+    """Extra addresses to listen on, from config only (opt-in).
+
+    Reads `bind.hosts` (a list), `bind.host` (one string), the older
+    `bind.extra_hosts`, and the IP addresses (not names) in `bind.allowed_hosts`.
+    A host name in `allowed_hosts` only widens the Host/Origin check.
+    """
+    import ipaddress
+
+    cfg = _bind_config()
+    items: list = []
+    for key in ("hosts", "extra_hosts"):
+        raw = cfg.get(key) or []
+        items += [raw] if isinstance(raw, str) else list(raw)
+    if cfg.get("host"):
+        items.append(cfg.get("host"))
+    allowed = cfg.get("allowed_hosts") or []
+    for item in ([allowed] if isinstance(allowed, str) else list(allowed)):
+        try:
+            ipaddress.ip_address(str(item or "").strip())
+        except ValueError:
+            continue
+        items.append(item)
+    out: list[str] = []
+    for host in items:
+        host = str(host or "").strip()
+        if host and host not in out:
+            out.append(host)
+    return out
 
 
 def bind_hosts() -> list[str]:
-    from config import load_config
+    """127.0.0.1 first, then any configured extra hosts."""
     hosts = [LOCAL_HOST]
-    cfg = (load_config().get("bind") or {}) if callable(load_config) else {}
-    extra = list(cfg.get("extra_hosts") or [])
-    extra += list(cfg.get("hosts") or [])
-    for host in extra:
-        host = str(host or "").strip()
-        if host and host not in hosts:
+    for host in extra_bind_hosts():
+        if host not in hosts and host != "localhost":
             hosts.append(host)
-    ts = _tailnet_ipv4()
-    if ts and ts not in hosts:
-        hosts.append(ts)
     return hosts
 
 
@@ -159,12 +172,11 @@ def allowed_hosts_and_origins() -> tuple[set[str], set[str]]:
     hosts: set[str] = set()
     for builtin in ("127.0.0.1", "localhost"):
         hosts |= _host_variants(builtin, ports)
-    cfg = load_config().get("bind") or {}
-    for item in list(cfg.get("allowed_hosts") or []) + list(cfg.get("extra_hosts") or []) + list(cfg.get("hosts") or []):
+    cfg = _bind_config()
+    for item in list(cfg.get("allowed_hosts") or []) + list(cfg.get("extra_hosts") or []):
         hosts |= _host_variants(str(item), ports)
-    ts = _tailnet_ipv4()
-    if ts:
-        hosts |= _host_variants(ts, ports)
+    for item in extra_bind_hosts():
+        hosts |= _host_variants(item, ports)
     origins = {h for h in hosts if h.startswith("http://") or h.startswith("https://")}
     host_headers = {h for h in hosts if not h.startswith("http://") and not h.startswith("https://")}
     return host_headers, origins
@@ -5236,7 +5248,7 @@ PAGE = r"""<!DOCTYPE html>
       const panel = $("recipe-book");
       const el = $("recipe-book-body");
       if (!el) return;
-      const show = false; // LUM-119: the kitchen popup replaces the sidebar recipe book.
+      const show = false; // the kitchen popup replaces the sidebar recipe book.
       if (panel) {
         panel.hidden = !show;
         if (!show) panel.open = false;

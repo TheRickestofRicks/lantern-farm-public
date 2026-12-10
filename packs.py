@@ -194,7 +194,7 @@ def layers_for_key(key: str, manifest: dict | None) -> list[dict] | None:
             if sfile:
                 layers.append({"role": "smoke", "file": sfile})
         if parsed.get("porch"):
-            # LUM-132: full tile-size overlay with the lit porch lantern.
+            # full tile-size overlay with the lit porch lantern.
             overlays = manifest.get("overlays") or {}
             pfile = _pack_file(manifest, overlays.get("cabin_porch_lantern_lit") or "")
             if pfile:

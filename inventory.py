@@ -352,7 +352,7 @@ FORAGE_ITEMS = {
         "sell_price": 8,
         "description": "A wild autumn mushroom from the hills. Not safe to eat raw — cook it into a soup.",
     },
-    # LUM-116: spring wildflowers in the hills. Not food; sold at the stall or given as a gift.
+    # spring wildflowers in the hills. Not food; sold at the stall or given as a gift.
     "pasque_flower": {
         "name": "pasque flower",
         "name_plural": "pasque flowers",
@@ -1501,7 +1501,7 @@ def item_sell_price(item: str, crops: dict | None = None, rules: dict | None = N
         except (KeyError, TypeError, ValueError):
             return None
     if item in FORAGE_ITEMS:
-        # LUM-123: foraged goods sell at the stall (prices in rules.json hills.forage_sell_prices).
+        # foraged goods sell at the stall (prices in rules.json hills.forage_sell_prices).
         priced = ((rules or {}).get("hills") or {}).get("forage_sell_prices")
         raw = priced.get(item) if isinstance(priced, dict) and item in priced else FORAGE_ITEMS[item].get("sell_price")
         if raw is None:

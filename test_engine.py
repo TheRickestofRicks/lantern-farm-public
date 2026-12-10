@@ -4172,7 +4172,7 @@ class StaplesAndRecipeBook(unittest.TestCase):
         pooled_berry = min(berry, int(crop_info(self.crops, "everbearing")["sell_price"]))
         # Old input costs (no sugar): 75 / 0 / 81. New costs include 5G sugar.
         self.assertEqual(ingredient_cost(jam, self.crops, self.rules), 3 * berry + 5)
-        # 3 wild berries at 10G (LUM-123 forage prices) plus 5G sugar.
+        # 3 wild berries at 10G (forage prices) plus 5G sugar.
         self.assertEqual(ingredient_cost(wild, self.crops, self.rules), 3 * 10 + 5)
         self.assertEqual(ingredient_cost(rhub, self.crops, self.rules), 2 * rhubarb + pooled_berry + 5)
         self.assertEqual(item_sell_price("strawberry_jam", self.crops, self.rules), 90)
@@ -5711,7 +5711,7 @@ class ForageFood(unittest.TestCase):
         self.assertEqual(item_eat_energy("wild_onion", self.crops, self.rules), 6)
         self.assertEqual(item_eat_energy("wild_berry", self.crops, self.rules), 8)
         self.assertIsNone(item_eat_energy("wild_mushroom", self.crops, self.rules))
-        # LUM-123: forage sells at the stall now.
+        # forage sells at the stall now.
         for item, price in (("wild_onion", 8), ("wild_berry", 10), ("wild_mushroom", 8)):
             self.assertEqual(item_sell_price(item, self.crops, self.rules), price)
 
@@ -5749,8 +5749,8 @@ class ForageFood(unittest.TestCase):
         self.assertFalse(any(a.startswith("sell wild") for a in actions))
 
     def test_stall_buys_every_forage_item(self):
-        # LUM-123 (Rick, 2026-12-03): players expect every forage item to be
-        # sellable at the stall. Day 71: it refused wild onions but took strawberries.
+        # Players expect every forage item to be sellable at the stall
+        # (once it refused wild onions but took strawberries).
         from inventory import pack_has, FORAGE_ITEMS
         from town import stall_of, stall_counts, stall_sell_price
 
@@ -5760,7 +5760,7 @@ class ForageFood(unittest.TestCase):
             "wild_mushroom": 8,
             "oyster_mushroom": 6,
             "chestnut": 8,
-            # LUM-116: pasque flower (hills) and dandelion (farm weeds).
+            # pasque flower (hills) and dandelion (farm weeds).
             "pasque_flower": 15,
             "dandelion": 1,
         }
@@ -7124,7 +7124,7 @@ class ShopChestWebUi(unittest.TestCase):
         self.assertFalse(data.get("shopBackpackDropPresent"))
         self.assertFalse(data.get("shopKitchenPresent"))
         self.assertRegex((data.get("shopText") or "").lower(), r"sugar")
-        # LUM-119: the sidebar recipe book is gone; the kitchen popup offers Cook.
+        # the sidebar recipe book is gone; the kitchen popup offers Cook.
         self.assertTrue(data.get("sidebarRecipeHidden"), data.get("sidebarRecipeHidden"))
         self.assertTrue(
             any((t or "").strip().lower() == "cook" for t in (data.get("kitchenCookButtons") or [])),
@@ -10111,7 +10111,7 @@ class PerToolTiers(unittest.TestCase):
         self.assertEqual(self._chest_tiers(TOOL_HOE), ["basic"])
 
     def test_forge_does_not_pull_ore_from_the_chest(self):
-        # LUM-124: the forge uses only ore in the player's backpack.
+        # the forge uses only ore in the player's backpack.
         from inventory import add_to_pack, stack_count, chest_of, TOOL_AXE
         add_to_pack(self.state, P1, TOOL_AXE, 1, self.rules)
         give_item(self.state, "copper_ore", 5, where="chest")
@@ -11390,7 +11390,7 @@ class EastMarketTown(unittest.TestCase):
         give_item(self.state, "kabocha_soup", 1, player=P1)
         ok, msg = do_action(self.state, self.crops, "sell carrot 1", P1, self.rules)
         self.assertTrue(ok, msg)
-        # LUM-123: forage is sellable at the stall now.
+        # forage is sellable at the stall now.
         ok, msg = do_action(self.state, self.crops, "sell wild_onion 1", P1, self.rules)
         self.assertTrue(ok, msg)
         ok, msg = do_action(self.state, self.crops, "sell kabocha_soup 1", P1, self.rules)
@@ -13253,7 +13253,7 @@ class MainRoundCreationInventoryAndSkills(unittest.TestCase):
         self.assertIn('id="crafting-book"', html)
         self.assertIn("function renderCraftingBook(", html)
         self.assertIn("const show = !!(data && data.at_table);", html)
-        # LUM-119: the sidebar recipe book is gone; cooking moved to the kitchen popup.
+        # the sidebar recipe book is gone; cooking moved to the kitchen popup.
         self.assertIn('id="kitchen-modal"', html)
         self.assertIn("function renderKitchen(", html)
 
@@ -13327,7 +13327,7 @@ class MainRoundCreationInventoryAndSkills(unittest.TestCase):
         self.assertEqual(self.state["players"][P1]["energy"], energy - 5)
 
     def test_crafting_runestones_gives_five_magic_xp_each(self):
-        # LUM-127: making runestones should give 5 Magic XP per runestone.
+        # making runestones should give 5 Magic XP per runestone.
         from creation import build_table, table_is_built
         from inventory import add_to_pack
         from xp import player_xp_map
@@ -13473,7 +13473,7 @@ class MainRoundCreationInventoryAndSkills(unittest.TestCase):
         from creation import enchant_info, ENCHANT_NIMBLE
         import web
 
-        self.assertEqual(len(SKILLS), 8)  # cooking added (LUM-119)
+        self.assertEqual(len(SKILLS), 8)  # cooking added
         self.assertIn("fishing", SKILLS)
         self.assertIn("magic", SKILLS)
         self.assertIn("cooking", SKILLS)
@@ -15428,7 +15428,7 @@ class CabinBeds20261202(unittest.TestCase):
 
 
     def test_ready_for_bed_log_names_the_single_beds(self):
-        # LUM-128: the end-turn log said "at the double bed" on a farm with single beds.
+        # the end-turn log said "at the double bed" on a farm with single beds.
         inside(self.state, P1, "bed")
         inside(self.state, P2, "bed")
         ok, msg = do_action(self.state, self.crops, "end turn", player=P1, rules=self.rules)
@@ -15459,7 +15459,7 @@ class CabinBeds20261202(unittest.TestCase):
 
 
 class TimeMechanics(unittest.TestCase):
-    """LUM-76: per-player clock, daylight, night doubling, sleep debt, pass-out."""
+    """per-player clock, daylight, night doubling, sleep debt, pass-out."""
 
     def setUp(self):
         import daytime
@@ -15853,7 +15853,7 @@ class TimeMechanics(unittest.TestCase):
         self.assertNotIn("long_passout", s1)
 
     def test_debt_of_a_hundred_is_a_twelve_hour_pass_out_where_you_fell(self):
-        # LUM-122: debt 100 is a 12-hour collapse at the drop spot, half energy.
+        # debt 100 is a 12-hour collapse at the drop spot, half energy.
         self._till_ready()
         inside(self.state, P2, "bed")
         engine.set_cabin_fire(self.state, True)
@@ -16046,7 +16046,7 @@ class TimeMechanics(unittest.TestCase):
         self.assertEqual(s1["energy_max"], 100)
 
     def test_twenty_four_hours_awake_is_a_twelve_hour_pass_out_where_you_fell(self):
-        # LUM-122: collapse on the farm tile, wake there at 50, no comforts.
+        # collapse on the farm tile, wake there at 50, no comforts.
         # First night away is free, so no homesickness penalty yet.
         self._till_ready()
         inside(self.state, P2, "bed")
@@ -16248,7 +16248,7 @@ class TimeMechanics(unittest.TestCase):
         self.assertNotIn("no comforts or homesickness", outlook)
 
     def test_twenty_four_hour_pass_out_stays_on_the_mine_floor(self):
-        # LUM-122: a mine collapse stays on that floor tile, even with a bag
+        # a mine collapse stays on that floor tile, even with a bag
         # and a season change. Half energy, homesickness applies (third night
         # away: -10), no comforts, no entrance evict, no cabin-bed teleport.
         from hills import set_player_place, AREA_MINE
@@ -16307,8 +16307,8 @@ class TimeMechanics(unittest.TestCase):
         self.assertIn("homesick", log_text)
 
     def test_twelve_hour_pass_out_in_the_hills_is_the_day_58_bug(self):
-        # LUM-122 / Day 58: Rick collapsed in the hills after 24h and woke
-        # at the cabin bed with 100. Stay in the hills at 50; homesickness
+        # After a 24h collapse in the hills the player wakes at the cabin bed.
+        # Stay in the hills at 50; homesickness
         # applies (second night away: -5).
         from hills import set_player_place, AREA_HILLS
         set_player_place(self.state, P1, AREA_HILLS, 3, 3)
@@ -19405,7 +19405,7 @@ class RecipeGaps20261203(unittest.TestCase):
             self.assertEqual(recs[dish].get("sell_price"), sell, dish)
             self.assertEqual(bool(recs[dish].get("sellable")), dish == "rhubarb_jam", dish)
             self.assertFalse(recs[dish].get("no_stove"), dish)
-        self.assertEqual(len(recs), 33)  # + dandelion tea and ingredient soup (LUM-119)
+        self.assertEqual(len(recs), 33)  # + dandelion tea and ingredient soup
 
     def test_three_sisters_is_hearty_but_never_beats_kabocha_cream_soup_and_differs_from_succotash(self):
         from inventory import item_satiety, recipes
@@ -19753,7 +19753,7 @@ class RecipeGaps20261203(unittest.TestCase):
 
 
 class CabinCellar20261203(unittest.TestCase):
-    """Cabin cellar room and stairs (LUM-114, 2026-12-03)."""
+    """Cabin cellar room and stairs."""
 
     def setUp(self):
         self.crops = load_crops()
@@ -20020,7 +20020,7 @@ class CabinCellar20261203(unittest.TestCase):
 
 
 class ChestQoLAndGroundPickup20261203(unittest.TestCase):
-    """LUM-130: chest upgrades are 8/8/8, and ground pickup costs 1 energy and 1 minute."""
+    """chest upgrades are 8/8/8, and ground pickup costs 1 energy and 1 minute."""
 
     def setUp(self):
         self.crops = load_crops()
@@ -20138,7 +20138,7 @@ class ChestQoLAndGroundPickup20261203(unittest.TestCase):
 
 
 class SpringWildflowers(unittest.TestCase):
-    """LUM-116: pasque flowers as spring hills forage."""
+    """pasque flowers as spring hills forage."""
 
     def setUp(self):
         from hills import ensure_hills
@@ -20230,7 +20230,7 @@ class SpringWildflowers(unittest.TestCase):
 
 
 class FarmDandelions(unittest.TestCase):
-    """LUM-116: dandelions replace farm weeds."""
+    """dandelions replace farm weeds."""
 
     def setUp(self):
         self.crops = load_crops()
@@ -20326,7 +20326,7 @@ class FarmDandelions(unittest.TestCase):
         self.assertFalse(migrate_weeds_to_dandelions(self.state))
 
 class KitchenCraftingWindow(unittest.TestCase):
-    """LUM-119: kitchen popup, tossing, ingredient soup, cooking skill, dandelion tea."""
+    """kitchen popup, tossing, ingredient soup, cooking skill, dandelion tea."""
 
     def setUp(self):
         self.crops = load_crops()
@@ -20585,7 +20585,7 @@ class BannerToastPersistsAcrossSteps(unittest.TestCase):
 
 
 class PorchLight(unittest.TestCase):
-    """LUM-132: porch lantern, softened homesickness, and the Lantern's Beckon."""
+    """porch lantern, softened homesickness, and the Lantern's Beckon."""
 
     def setUp(self):
         from hills import ensure_hills

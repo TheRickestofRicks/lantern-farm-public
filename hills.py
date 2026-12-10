@@ -44,7 +44,7 @@ DEFAULT_CHESTNUT_DROP = {"season": "autumn", "first_day": 1}
 DEFAULT_AUTUMN_SPROUTS = {"species": "chestnut", "first_day": 1, "daily_chance": 10, "cap": 2}
 CHESTNUT_SPROUT_SALT = 0xC4E5
 STUMP_LOG_SALT = 0x10C
-# LUM-116: spring wildflowers in the hills (pasque flower; dandelions are farm weeds).
+# spring wildflowers in the hills (pasque flower; dandelions are farm weeds).
 WILDFLOWER_KINDS = ("pasque_flower",)
 STUMP_LOG_CHANCE = 3  # 1 in 3 stumps become a mushroom log
 CHOP_WOOD = 2
@@ -90,7 +90,7 @@ FORAGE_INFO = {
         "sell_price": 6,
         "seasons": ("spring", "summer", "autumn"),
     },
-    # LUM-116: pasque flower, a rare spring wildflower (spawned separately from the forage cap).
+    # pasque flower, a rare spring wildflower (spawned separately from the forage cap).
     "pasque_flower": {
         "name": "pasque flower",
         "name_plural": "pasque flowers",
@@ -824,7 +824,7 @@ def _autumn_sprouts(state: dict, rules: dict | None = None, *, log: bool = True)
     return []
 
 
-# LUM-116: spring wildflowers (pasque flowers). They bloom in spring only, is rare (at most
+# spring wildflowers (pasque flowers). They bloom in spring only, is rare (at most
 # `cap` of that kind in the hills at once), and each spring dawn rolls a chance
 # for one more. They sit on empty hills grass or hillside as forage, picked with
 # `forage`, and do not count toward the ordinary forage cap.

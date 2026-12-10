@@ -1822,7 +1822,7 @@ def _forage_overlay(kind: str) -> str:
             '<path d="M70 102 Q 70 112 80 114 Q 90 112 90 104" fill="#d9cbb0"/>'
         )
     if kind == "pasque_flower":
-        # LUM-116: a soft lavender crocus cup with a golden centre.
+        # a soft lavender crocus cup with a golden centre.
         return (
             '<g transform="translate(28,0)">'
             '<path d="M58 132 L 52 104 M62 132 L 66 104 M60 132 L 60 100" stroke="#4f6f36" stroke-width="2"/>'
@@ -1833,7 +1833,7 @@ def _forage_overlay(kind: str) -> str:
             '</g>'
         )
     if kind == "dandelion":
-        # LUM-116: a yellow dandelion head on a hollow stem over jagged leaves.
+        # a yellow dandelion head on a hollow stem over jagged leaves.
         return (
             '<g transform="translate(28,0)">'
             '<path d="M60 132 C 48 130 38 126 32 120 L 40 118 L 36 114 L 46 114 L 60 126 Z" fill="#6f9440"/>'

@@ -110,7 +110,7 @@ The morning cap can reach 130 (100 + 10 + 10 + 10). The fireplace and the stove 
 
 ## Time of day, night, and sleep debt
 
-First version (LUM-76). Every number is in `rules.json` under `time`.
+First version. Every number is in `rules.json` under `time`.
 
 **Your clock.** Each player has their own clock. A day is 240 game minutes, shown as a 24-hour clock (one game minute is 6 real minutes, so minute 60 is 06:00 and minute 120 is 12:00). You can stay up past minute 240: those extra minutes are already on the next morning's clock (minute 260 is 02:00), and that stretch of morning is gone. Both of you still end the day together: it turns when you have both ended your turn or passed out. Each of you can wake at a different time the next day.
 
@@ -147,7 +147,7 @@ The penalty is subtracted after your wake energy is set, so a sleeping-bag night
 
 **Home is where the heart is.** If both of you sleep away from the cabin on the same mine floor (even on different tiles), or on the exact same tile elsewhere, neither of you takes the penalty that night, and homesickness clears (the same as a night in the cabin).
 
-## Porch light (LUM-132)
+## Porch light
 
 - **Lighting it.** At dusk (from sunset on your own clock) stand at the cabin door, either on the cabin tile outside or on the door tile inside the cabin, and `light porch light` (free; also `light lantern`). It goes out at dawn. `put out porch light` puts it out earlier.
 - **Homesickness.** While the porch lantern is lit, someone sleeping away loses 5 less energy to homesickness the next morning (never below 0). The homesickness stacks themselves are kept.
@@ -242,7 +242,7 @@ Winter starts on day 46.
 
 Walk east from the cabin to town. You arrive at row 1, column 1. The market stall is row 1, column 2. The honour store is row 2, column 1. The forge is row 2, column 3.
 
-Buy at the honour store, standing on that tile. Coins come straight from the purse. Sell at the stall: drop goods there and they sell overnight when the day ends, or `sell now` for 50 energy. The stall buys foraged goods (wild onion 8G, wild berry 10G, wild mushroom 8G, oyster mushroom 6G, chestnut 8G; LUM-123, 2026-12-03), but not cooked meals other than jam. Leftover unsellable goods stay in the stall.
+Buy at the honour store, standing on that tile. Coins come straight from the purse. Sell at the stall: drop goods there and they sell overnight when the day ends, or `sell now` for 50 energy. The stall buys foraged goods (wild onion 8G, wild berry 10G, wild mushroom 8G, oyster mushroom 6G, chestnut 8G), but not cooked meals other than jam. Leftover unsellable goods stay in the stall.
 
 The shop sells a seed when the days left in this season, plus the following consecutive growing seasons, are enough for that crop to finish (planting today still gets tonight's growth). Perennial starters and crowns use a fixed shop-season list instead of that window: everbearing starters in spring and summer, rhubarb and asparagus crowns in spring. Staples, the sleeping bag, hiking boots, basic tools (hoe 20G, watering can 25G, shovel 20G, axe 25G), and the fishing rod (60G) are year-round. Fertilizer is spring, summer and autumn only (herbicide stays spring and summer). A pickaxe (40G) appears after someone finds the mine entrance, and the farm may have up to two.
 
@@ -315,7 +315,7 @@ Starting tools: 1 hoe, 1 watering can, 1 shovel, 1 axe. The honour store sells r
 
 Till needs the hoe in your hands or backpack. Water needs a watering can. Unearth needs the shovel. Chop needs the axe. Breaking rock needs the pickaxe. `wear <item>` moves a ring, boots, clothes, or tool from any backpack slot into its equip slot; `remove <item or slot>` puts it back, and is refused if the backpack is full. There is one ring slot.
 
-Upgrade a hoe, watering can, axe, shovel, or pickaxe at the town forge (stand there, 5 energy, 8 ore of the next tier — one backpack stack). Each tool carries its own tier, so two hoes can be different tiers. You must carry the tool (hands or backpack), and the ore must be in your backpack: the forge never takes ore from the cabin chest (LUM-124, 2026-12-03). With more than one of the same tool, you use and forge the one in your hands, or else your best one in the backpack. The order is copper, then iron, then gold. Use cost becomes 8, then 6, then 4 (unearthing with a shovel: 4, 3, 2; a hills stump 16, 12, 8). Forge tiers do not add extra yield; pickaxe enchants do (see Runestones). Tools bought at the store start basic.
+Upgrade a hoe, watering can, axe, shovel, or pickaxe at the town forge (stand there, 5 energy, 8 ore of the next tier — one backpack stack). Each tool carries its own tier, so two hoes can be different tiers. You must carry the tool (hands or backpack), and the ore must be in your backpack: the forge never takes ore from the cabin chest. With more than one of the same tool, you use and forge the one in your hands, or else your best one in the backpack. The order is copper, then iron, then gold. Use cost becomes 8, then 6, then 4 (unearthing with a shovel: 4, 3, 2; a hills stump 16, 12, 8). Forge tiers do not add extra yield; pickaxe enchants do (see Runestones). Tools bought at the store start basic.
 
 ---
 
@@ -354,11 +354,11 @@ Wild plants can be foraged (5 energy) in season, 0 to 2 new plants a day, with a
 | Autumn | Wild mushroom | — | Cook into mushroom soup |
 | Winter | — | — | No wild forage |
 
-The stall buys foraged goods (LUM-123, 2026-12-03): wild onion 8G, wild berry 10G, wild mushroom 8G, oyster mushroom 6G. Prices are in `rules.json` (`hills.forage_sell_prices`). You can also cook them, or eat the ones that are safe raw.
+The stall buys foraged goods: wild onion 8G, wild berry 10G, wild mushroom 8G, oyster mushroom 6G. Prices are in `rules.json` (`hills.forage_sell_prices`). You can also cook them, or eat the ones that are safe raw.
 
-**Spring wildflowers (LUM-116).** A pasque flower may bloom in the hills in spring only, on empty grass or hillside, apart from the ordinary forage cap of 2. Each spring dawn there is a 35% chance of one more (at most 1 in the hills at once). `forage` picks it (5 energy). It is not food. The stall pays 15G, and it can be given to your partner (`give crocus 1 to <name>`), who smiles at it. Chance and cap: `rules.json` `hills.wildflowers`.
+**Spring wildflowers.** A pasque flower may bloom in the hills in spring only, on empty grass or hillside, apart from the ordinary forage cap of 2. Each spring dawn there is a 35% chance of one more (at most 1 in the hills at once). `forage` picks it (5 energy). It is not food. The stall pays 15G, and it can be given to your partner (`give crocus 1 to <name>`), who smiles at it. Chance and cap: `rules.json` `hills.wildflowers`.
 
-**Dandelions (LUM-116).** Dandelions replace the old farm weeds. They use the same growth and spawn rules (1–2 new plants a day on planted or tilled plots; a young plant left until the next dawn becomes weedy and slows the crop). They sit small in the tile corners, in two stages. `pluck` (key Q, 5 energy) clears the dandelion either way. Each dandelion on the plant has a 50% chance to be kept, because sometimes the root breaks off, and each one is rolled separately: a young plant gives 0 or 1 dandelion, and a fully grown one gives 0 to 2 (`weeds.pluck_keep_chance` in rules.json). The stall pays 1G, and they can be given as a gift. A dandelion can be eaten raw for +1 fast and +1 slow. Two dandelions make dandelion tea at the kitchen (see Kitchen window). They do not grow in the hills.
+**Dandelions.** Dandelions replace the old farm weeds. They use the same growth and spawn rules (1–2 new plants a day on planted or tilled plots; a young plant left until the next dawn becomes weedy and slows the crop). They sit small in the tile corners, in two stages. `pluck` (key Q, 5 energy) clears the dandelion either way. Each dandelion on the plant has a 50% chance to be kept, because sometimes the root breaks off, and each one is rolled separately: a young plant gives 0 or 1 dandelion, and a fully grown one gives 0 to 2 (`weeds.pluck_keep_chance` in rules.json). The stall pays 1G, and they can be given as a gift. A dandelion can be eaten raw for +1 fast and +1 slow. Two dandelions make dandelion tea at the kitchen (see Kitchen window). They do not grow in the hills.
 
 The boarded mine entrance is on the north-centre hill (row 1, column 2). Finding it lets the shop sell a pickaxe. `enter mine` with a pickaxe in the pack pries the boards.
 
@@ -552,7 +552,7 @@ Rows and columns are 1-indexed. Row 1 is the top, column 1 is the left.
 
 ---
 
-**Kitchen window (LUM-119, 2026-12-04).** Using the kitchen (E, or the Kitchen button that appears there) opens a cooking popup like the crafting table's. The sidebar recipe book is gone.
+**Kitchen window.** Using the kitchen (E, or the Kitchen button that appears there) opens a cooking popup like the crafting table's. The sidebar recipe book is gone.
 
 - **Recipes you can make right now.** The popup lists only recipes you know and have the backpack ingredients for (and that the stove allows). The search box filters that list; it does not reveal recipes you haven't learned.
 - **Tossing.** Click backpack ingredients to toss them into the pot, or type `cook <ingredients>` (for example `cook 2 dandelion`, `cook 1 potato and 1 onion`). An exact match of a recipe's ingredients makes that dish. Anything else makes **ingredient soup**: 2 fast, 4 slow, not sellable. Ingredient soup is cooked, so it needs the stove lit; if the stove is out, the toss is refused and nothing is used.
@@ -576,8 +576,8 @@ There are eight skills, each capped at level 10. Overall level is the sum of the
 | Foraging | 3 per pick |
 | Combat | 10 per slime |
 | Fishing | Common fish 5, uncommon 10, rare 20; a cast with no catch 1 |
-| Magic | An enchant earns 1 per 2 energy spent: Magic Rod 50 (100 energy), Superior Yield and Nimble and Travel 50, Improved Yield and the axe Yield 25 (50 energy). Each runestone crafted at the Creation Table earns 5 (LUM-127, 2026-12-03). Ring carving earns none. Magic unlocks nothing yet. |
-| Cooking | A dish cooked at the kitchen 5, ingredient soup 2, and 5 more the first time a recipe is discovered by cooking it (LUM-119) |
+| Magic | An enchant earns 1 per 2 energy spent: Magic Rod 50 (100 energy), Superior Yield and Nimble and Travel 50, Improved Yield and the axe Yield 25 (50 energy). Each runestone crafted at the Creation Table earns 5. Ring carving earns none. Magic unlocks nothing yet. |
+| Cooking | A dish cooked at the kitchen 5, ingredient soup 2, and 5 more the first time a recipe is discovered by cooking it |
 
 Saves from before Magic existed were caught up once on load: enchants already in the event log paid 1 XP per 2 energy they cost.
 
