@@ -5,6 +5,10 @@ No image model is used and nothing is bought. Kale is spinach turned blue-green,
 garlic is a pale onion, winter onion is a greener onion, and wild onion is a green onion
 bed. Run from the repo root: python3 scripts/recolour_overwinter_art.py
 These are stand-ins; painted art can replace the PNGs later without code changes.
+
+WARNING (2026-12-10): the tile overlays for kale, garlic, winter onion and wild onion are now
+real Storybook paintings. Do NOT run this script again without care: it would overwrite them
+with recolours.
 """
 import json
 from pathlib import Path
