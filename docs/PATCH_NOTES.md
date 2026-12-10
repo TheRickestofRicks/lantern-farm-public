@@ -2,10 +2,14 @@
 
 ## 2026-12-10
 
+- **AI-player pass for MCP and the chat export.** The MCP server now has the same AI-player features as the command line: `farm_do` takes several actions separated by `;` and stops at the first failure; `farm_look` is short and carries the since-your-last-turn block, the bedtime checklist and locked actions with reasons (`full: true` for the rules paragraph, `json: true` for structured state, `log: N`); new tools `farm_plan` (dry run), `farm_map`, and `farm_rules_text`. The chat-export turn block also carries the AI-player extras. The chat reply already runs several ACTIONS in order and stops at the first failure, and has a dry run, so those are unchanged.
+- **Keepsake wall shelf.** A free wall shelf on the wall behind the chest (cabin row 1 col 2), in every cabin and older saves, with 6 single-keepsake slots, placards, and who placed each keepsake and when. Storybook art is built from the pantry cabinet art (no paid image model).
+- **Top bar.** The "Turn: <player>" info is gone from the top bar; the sidebar already says whose turn it is. The fixed height is unchanged, and the autopass countdown still shows when there is one.
+
 - **AI-player pass for the command line.**
   - `cli.py do "a; b; c"` runs several actions in order, prints each result, stops at the first failure (naming it and listing what was not run) and prints the state once. End-turn notes keep their semicolons.
   - `look` now opens with "Since your last turn" (the other player's actions, day and weather change, crops ready), adds a bedtime checklist near night, and lists actions that are refused or unlisted with their reasons ("unearth 1 1: needs a shovel", or "possible, though not in the list").
-  - `look` is short by default (no rules paragraph). `look --full` and the new `cli.py rules` print the rules. The web page and chat export are unchanged.
+  - `look` is short by default (no rules paragraph). `look --full` and the new `cli.py rules` print the rules. The web page is unchanged.
   - `cli.py plan "a; b"` is a dry run with energy before and after each step and the first step that would fail; nothing is applied.
   - `cli.py map` prints a one-screen text map of the farm, hills and town. `cli.py look --json` prints structured state.
 - **Overwintering crops.** Spinach is now frost-hardy and grows through winter. New: kale (9 days, picks again every 5 days, 14G seed, sells 22G), garlic (26 days, autumn to spring, 12G, sells 46G), winter onion (20 days, 8G, sells 26G), and wild onion, a perennial bed: plant the bulbs in autumn (6G), it sleeps dormant through winter and wakes in spring with wild onions to pick every 4 days. All of them are hardy (snow and the first winter dawn do not hurt them), grow on clear winter days when watered, and pause on snow days. Garlic, winter onion and wild onion bulbs are sold in autumn only. The art is recoloured from the spinach and onion pictures (`scripts/recolour_overwinter_art.py`) until real art is painted.

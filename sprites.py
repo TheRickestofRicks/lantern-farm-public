@@ -172,6 +172,7 @@ def sprite_key(tile: dict, weather: str | None = None, row: int | None = None, c
         kind = typ[len("cabin_"):]
         on = str(tile.get("floor_kind") or "").strip().lower()
         on = f"_on_{on}" if on in TREE_KINDS else ""
+        shelf_bit = "_shelf" if tile.get("shelf") else ""
         if typ in {"cabin_fireplace", "cabin_kitchen"} and tile.get("fire"):
             pantry_bit = "_pantry" if typ == "cabin_kitchen" and tile.get("pantry") else ""
             return f"cabin_interior_{kind}_lit{pantry_bit}{on}"
@@ -180,7 +181,10 @@ def sprite_key(tile: dict, weather: str | None = None, row: int | None = None, c
         if typ == "cabin_chest":
             tier = str(tile.get("chest_tier") or "").strip().lower()
             if tier in {"copper", "iron", "gold"}:
-                return f"cabin_interior_chest_{tier}{on}"
+                return f"cabin_interior_chest_{tier}{shelf_bit}{on}"
+            return f"cabin_interior_chest{shelf_bit}{on}"
+        if typ == "cabin_floor" and shelf_bit:
+            return f"cabin_interior_floor{shelf_bit}{on}"
         if typ == "cabin_table":
             stage = str(tile.get("table_stage") or "").strip().lower()
             if stage in {"crafting", "basic", "plain"}:
@@ -1926,6 +1930,10 @@ def _parse_cabin_interior_sprite_key(key: str) -> dict | None:
     if rest.endswith("_pantry"):
         pantry = True
         rest = rest[: -len("_pantry")]
+    shelf = False
+    if rest.endswith("_shelf"):
+        shelf = True
+        rest = rest[: -len("_shelf")]
     fire = False
     if rest.endswith("_lit"):
         fire = True
@@ -1952,6 +1960,8 @@ def _parse_cabin_interior_sprite_key(key: str) -> dict | None:
     info = {"kind": "cabin_interior", "tile": rest, "fire": fire}
     if pantry:
         info["pantry"] = True
+    if shelf:
+        info["shelf"] = True
     if tier:
         info["tier"] = tier
     if stage:
@@ -2231,6 +2241,12 @@ def svg_cabin_interior(info: dict) -> str:
         if uri:
             ground = f'\n  <image href="{uri}" x="0" y="0" width="160" height="160" preserveAspectRatio="none"/>\n'
     body = ground + _cabin_interior_overlay(tile, fire, tier, (info or {}).get("stage"))
+    if (info or {}).get("shelf"):
+        # Classic stand-in for the keepsake wall shelf behind the chest: a plank with two brackets.
+        body += (
+            '<rect x="30" y="8" width="100" height="7" rx="2" fill="#a8703c" stroke="#5a3416" stroke-width="1.5"/>'
+            '<path d="M40,15 L40,24 L47,15 Z M113,15 L113,24 L120,15 Z" fill="#6b4526"/>'
+        )
     return _svg(body)
 
 

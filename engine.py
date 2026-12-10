@@ -2937,6 +2937,9 @@ def fresh_state(crops: dict | None = None, weather_seed: int | None = None, rule
         log_append(state, weather_arrive_message(weather))
     # A new farm always starts with an empty event log (see eventlog.py).
     state["event_log"] = []
+    # Every cabin has the free keepsake wall shelf, new farms included.
+    from shelf import migrate_shelf
+    migrate_shelf(state)
     return state
 
 
@@ -3583,6 +3586,9 @@ def migrate_state(state: dict, rules: dict | None = None) -> bool:
         changed = True
     from cellar import migrate_cellar
     if migrate_cellar(state):
+        changed = True
+    from shelf import migrate_shelf
+    if migrate_shelf(state):
         changed = True
     if ensure_discovered_recipes(state, rules):
         changed = True
@@ -9305,6 +9311,15 @@ def _do_action_core(
     args = parts[1:]
     if verb == "look":
         return True, "look"
+    if verb in {"shelf", "keepsakes", "keepsake shelf"}:
+        import shelf as _shelf
+        words = [str(a) for a in args]
+        actor = normalize_player(player)
+        if words and words[0].lower() == "placard":
+            if len(words) < 2:
+                return False, "Usage: shelf placard <slot> <words>"
+            return _shelf.set_placard(state, actor, words[1], " ".join(words[2:]), rules, crops)
+        return True, "\n".join(_shelf.shelf_lines(state, crops, rules))
     if verb in {"recipes", "recipe", "cookbook"}:
         ensure_discovered_recipes(state, rules)
         return True, format_recipe_book(state, crops, rules, player=player, query=" ".join(args))
@@ -10082,14 +10097,17 @@ def _do_action_core(
         from chest import move_pack_chest_slot
         from inventory import transfer_inventory_slot
         words = [w.lower() for w in args]
-        stores = {"pack", "chest", "pantry", "clothes", "boots", "hands", "ring"}
+        stores = {"pack", "chest", "pantry", "shelf", "clothes", "boots", "hands", "ring"}
         if len(words) != 4 or words[0] not in stores or words[2] not in stores:
             return False, (
                 "Usage: transfer pack <slot> chest <slot>, "
                 "transfer pack <slot> pack <slot>, "
                 "or transfer pack <slot> boots|clothes|hands|ring"
             )
-        if "pantry" in (words[0], words[2]):
+        if "shelf" in (words[0], words[2]):
+            import shelf
+            ok, msg = shelf.move_shelf_slot(state, actor, words[0], words[1], words[2], words[3], rules, crops)
+        elif "pantry" in (words[0], words[2]):
             import pantry
             ok, msg = pantry.move_pantry_slot(state, actor, words[0], words[1], words[2], words[3], rules)
         elif "chest" in (words[0], words[2]):

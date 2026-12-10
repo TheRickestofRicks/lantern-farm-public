@@ -254,7 +254,16 @@ def layers_for_key(key: str, manifest: dict | None) -> list[dict] | None:
             ffile = _pack_file(manifest, overlays.get(name) or overlays.get(f"cabin_{tile}") or "")
             if not ffile:
                 return None
+            if parsed.get("shelf") and tile == "chest":
+                # The wall shelf is behind the chest: draw it first so the chest stands in front.
+                shelf = _pack_file(manifest, overlays.get("cabin_shelf") or "")
+                if shelf:
+                    layers.append({"role": "crop", "file": shelf})
             layers.append({"role": "crop", "file": ffile})
+        elif parsed.get("shelf"):
+            shelf = _pack_file(manifest, overlays.get("cabin_shelf") or "")
+            if shelf:
+                layers.append({"role": "crop", "file": shelf})
         return layers
     if parsed.get("kind") == "cellar_interior":
         tile = parsed.get("tile") or "floor"

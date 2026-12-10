@@ -604,6 +604,12 @@ These are not in the game yet. Details live in [ROADMAP.md](ROADMAP.md).
 - **Treats are optional.** A cat treat from the honour store (10G) or any fish, given at row 3 col 3 with `treat kotatsu` or `give Kotatsu <cat treat or fish>`, just makes her purr. Nothing depends on it.
 - **Kotatsu table.** Stand at row 3 col 3 and use `build kotatsu` (4 wood, 4 stone, 25 energy; the wood and stone come from your backpack). It is listed as a legal action only at 25 or more energy, the action line shows the cost, and the tile text and a too-tired message name the kotatsu (`action_energy.build_kotatsu` in `rules.json`). Eating while standing at the built kotatsu gives +5 comfort toward the next morning's energy.
 
+## Keepsake wall shelf
+
+- **Where.** A wall shelf hangs on the wall behind the chest (cabin row 1 col 2). It takes no floor tile, costs nothing, and is there in every cabin, older saves included (it is added on load).
+- **Slots.** 6 slots, one keepsake each (no stacks). Anything can be a keepsake. Stand at the chest to use it: `transfer pack <n> shelf <n>` puts one item up, `transfer shelf <n> pack <n>` takes it down. A shelf slot that already holds a keepsake refuses another.
+- **Placards.** Each slot keeps a free-text placard (up to 80 characters), and remembers who placed the keepsake and on what day: `shelf placard <n> <words>` (empty words clear it). `shelf` (or `keepsakes`) lists the shelf. In the web page, the Shelf button opens the shelf window at the chest; drag keepsakes between the backpack and the shelf, and click a keepsake on the shelf to write its placard.
+
 ## Kitchen pantry
 
 - **Build.** Stand at the kitchen (row 3 col 2) and use `build pantry` (4 wood, 25 energy; the wood comes from your backpack). It is listed as a legal action only at 25 or more energy, and the kitchen tile text and the action line show the cost (`action_energy.build_pantry` in `rules.json`). The Pantry button in the kitchen window also offers the build.

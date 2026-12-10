@@ -296,7 +296,8 @@
     "wild_onion_regrowing": "overlays/wild_onion_regrowing.png",
     "wild_onion_dormant": "overlays/wild_onion_dormant.png",
     "wild_onion_withered": "overlays/wild_onion_withered.png",
-    "wild_onion_frost_bitten": "overlays/wild_onion_frost_bitten.png"
+    "wild_onion_frost_bitten": "overlays/wild_onion_frost_bitten.png",
+    "cabin_shelf": "overlays/cabin_shelf.png"
   },
   "aliases": {
     "everbearing_withered": "strawberry_withered",

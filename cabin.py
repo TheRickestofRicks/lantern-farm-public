@@ -155,6 +155,9 @@ def get_cabin_tile(state: dict, row: int, col: int) -> dict:
 
     kind = cabin_tile_kind(row, col, state)
     tile = {"type": f"cabin_{kind}" if kind != "floor" else "cabin_floor"}
+    if (int(row), int(col)) == CABIN_CHEST:
+        # The free keepsake wall shelf hangs on the wall behind the chest (or its site).
+        tile["shelf"] = True
     floor_kind = cabin_floor_kind(state)
     if floor_kind:
         tile["floor_kind"] = floor_kind
@@ -267,6 +270,7 @@ def describe_cabin_tile(state: dict, row: int, col: int) -> str:
             )
     elif kind == "chest":
         body = f"{place} — the cabin chest. Open it from this tile."
+        body += " The keepsake wall shelf hangs on the wall behind the chest (`shelf`)."
     elif kind == "table":
         from creation import table_is_upgraded, table_display_name
         if table_is_upgraded(state):
@@ -325,6 +329,11 @@ def describe_cabin_tile(state: dict, row: int, col: int) -> str:
             body = (
                 f"{place} — {floor_word}, Kotatsu's spot. "
                 f"`build kotatsu` here costs {kotatsu.table_cost_phrase()} (materials from your backpack)."
+            )
+        elif (int(row), int(col)) == CABIN_CHEST:
+            body = (
+                f"{place} — {floor_word}, the chest site. The keepsake wall shelf hangs "
+                "on the wall behind it (`shelf`)."
             )
         else:
             body = f"{place} — {floor_word}."
