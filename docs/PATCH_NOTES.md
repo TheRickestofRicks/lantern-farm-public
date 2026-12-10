@@ -2,6 +2,15 @@
 
 ## 2026-12-10
 
+- **Re-tilling after uprooting.** Pulling up a one-time crop, clearing a withered plant, or taking a frost-bitten whole plant leaves plain, untilled soil that needs the hoe again before replanting (unearthing already did). Crops that keep fruiting keep their tilled plot. The harvest message says so.
+- **Clearer hints.**
+  - The end-turn preview (the end-turn button, the web toast and the status line) now warns when you would miss sleeping close even though you have the rings and a double bed, e.g. "you'd miss sleeping close (+10): Rick isn't on the double bed". The too-tired warning is unchanged, and the rule is in the help text.
+  - Raw ingredients that cannot be eaten (wild and oyster mushrooms, rhubarb) read "(inedible until cooked)" in the backpack and chest lines of the look text; the web item menu shows a greyed "Inedible until cooked"; `eat` on one says the same and points at mushroom soup.
+  - Recipe lookup works from anywhere: `recipes` (CLI, MCP, chat) says where to cook and what is still missing from the backpack and chest, `recipes <name>` filters the book, and the web sidebar recipe book shows whenever you are not standing at the kitchen.
+- **Mine lantern text.** The safe-floor lantern tile text and the `rest` action now say what resting gives ("up to +25 energy, once a day").
+- **Wild mushrooms are cook-only.** The leftover raw eat value on `wild_mushroom` is gone, so the web view no longer offers to eat one raw. Mushroom soup is the one recipe that uses it.
+- **Web fixes.** The Plant (P) picker only offers seeds in the backpack, and says so when the only seeds are in the cabin chest. The selected-tile cursor clears when you change area (cabin to farm, a new mine floor) instead of sitting on its old row and column.
+- **Buttered kabocha** already gives more than plain kabocha soup (56 vs 55, under the 70 of kabocha cream soup); a test now keeps it that way.
 - **Cooking bonus belongs to the cook.** A dish records the cook's slow-energy bonus (+1 per 2 cooking levels, up to +5) when it is cooked, shown as "cooked +N", and whoever eats it gets that bonus. Stacks only merge with an equal bonus. Dishes cooked before this have bonus 0 (no save migration needed: a stack with no mark is bonus 0).
 - **Carry to bed with a sleeping bag.** After they end or pass their turn away from the cabin, a partner can `carry <name> to bed` a player who has a sleeping bag; it is also listed as an action when that player is at 0 energy.
 - **Kotatsu and pantry cost.** `build kotatsu` is 4 wood, 4 stone, 25 energy and `build pantry` is 4 wood, 25 energy. Both are only listed at 25 or more energy, show the cost on the action line, say it in the tile text, and name themselves when you are too tired.

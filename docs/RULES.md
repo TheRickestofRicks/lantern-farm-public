@@ -191,7 +191,7 @@ Watered plants gain a little health. Dry plants lose health. After a long drough
 
 **Weeds.** At dawn, 1 or 2 new weeds sprout on tilled or planted plots. Pluck one the same day (5 energy) or, at the next dawn, the plot grows weedy: growth is halved and the plant loses more health. Plucking clears both the weed and the weedy state.
 
-**Till hold.** An empty tilled plot stays open for 5 days. Watering it, or a wet dawn, resets that timer.
+**Till hold.** An empty tilled plot stays open for 5 days. Watering it, or a wet dawn, resets that timer. **Re-tilling.** Pulling up a one-time crop (or a frost-bitten whole plant), clearing a withered plant, or unearthing leaves plain, untilled soil: till it again with the hoe before the next planting. A crop that keeps fruiting (strawberries, peas, tomatoes and the like) keeps its tilled plot.
 
 **Fertilizer.** The honour store sells three bags in spring, summer and autumn: general (15G), yield-boost (25G), and growth-boost (20G). Feed a plot with `fertilize` while the bag is in your backpack. One bag per plot per season. General gives a small harvest bump, and +10 health when you apply it to a living plant. Yield-boost gives a stronger harvest bump. The bump counts even on a healthy, fully ripe plant: a perfect crop with yield-boost always rolls its best yield, and general fertilizer improves the odds of it. Growth-boost makes a watered plant put on growth faster (one and a half times the usual step).
 
