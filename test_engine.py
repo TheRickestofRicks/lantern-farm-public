@@ -12514,6 +12514,23 @@ class Round2SnowPickaxeHomesickAndCombat(unittest.TestCase):
         self.assertIn("look [--log N]", cli.usage())
         self.assertIn("settings look-log", cli.usage())
 
+    def test_top_bar_has_a_fixed_height_no_playing_as_and_saves_beside_settings(self):
+        import re
+        import web
+        html = web.render_page(viewer=P1)
+        self.assertNotIn("Playing as", html)
+        self.assertNotIn("playing-as", html)
+        header = html[html.index("<header>"):html.index("</header>")]
+        self.assertIn('id="open-saves"', header)
+        self.assertLess(header.index('id="open-saves"'), header.index('id="open-settings"'))
+        between = header[header.index('id="open-saves"'):header.index('id="open-settings"')]
+        self.assertEqual(between.count("<button"), 1)  # nothing sits between them (only Settings follows)
+        # The Saves button is no longer down in the side panel.
+        self.assertEqual(html.count('id="open-saves"'), 1)
+        # A fixed height on desktop, a minimum height only on narrow screens.
+        self.assertRegex(html, r"header \{[^}]*height: 5rem;[^}]*overflow: hidden;")
+        self.assertRegex(html, r"@media \(max-width: 800px\) \{\s*header \{ height: auto; min-height: 5rem;")
+
     def test_web_reports_and_saves_the_recent_log_length(self):
         import web
         from engine import set_look_log

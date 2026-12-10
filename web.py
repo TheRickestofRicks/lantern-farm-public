@@ -280,20 +280,29 @@ PAGE = r"""<!DOCTYPE html>
       max-height: 100dvh;
     }
     header {
+      /* A fixed height, so the page below never jumps when the status line gains or loses an item. */
       flex: 0 0 auto;
+      height: 5rem;
+      overflow: hidden;
       padding: 0.65rem 1.2rem 0.3rem;
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 0.4rem 1.2rem;
       align-items: center;
       justify-content: space-between;
     }
+    header h1 { flex: 0 0 auto; white-space: nowrap; }
     .header-right {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      flex: 1 1 auto;
+      min-width: 0;
+      justify-content: flex-end;
       align-items: center;
       gap: 0.45rem 0.8rem;
     }
+    .header-right .btn { flex: 0 0 auto; white-space: nowrap; }
+    .header-right .status { flex: 1 1 auto; min-width: 0; max-height: 3.7rem; overflow: hidden; justify-content: flex-end; }
     .sound-toggle[aria-pressed="false"] { opacity: 0.7; }
     .sound-volume-wrap { display: inline-flex; align-items: center; gap: 0.5rem; }
     .sound-volume-wrap input[type="range"] { width: 9rem; max-width: 50vw; accent-color: #e0a458; }
@@ -398,7 +407,6 @@ PAGE = r"""<!DOCTYPE html>
     .turn { color: var(--gold2); }
     .autopass-countdown { color: var(--gold2); white-space: nowrap; }
     .ended, .ready { opacity: 0.85; font-size: 0.95em; }
-    .playing-as { width: 100%; color: var(--muted); font-size: 0.95rem; }
     main {
       flex: 1 1 auto;
       min-height: 0;
@@ -475,7 +483,8 @@ PAGE = r"""<!DOCTYPE html>
       .forecast { grid-template-columns: repeat(4, 1fr); }
     }
     @media (max-height: 800px) {
-      header { padding: 0.4rem 1rem 0.15rem; }
+      header { padding: 0.4rem 1rem 0.15rem; height: 4.2rem; }
+      .header-right .status { max-height: 3rem; }
       h1 { font-size: 1.22rem; }
       .status { font-size: 0.88rem; gap: 0.35rem 0.8rem; }
       .forecast-day { font-size: 0.68rem; padding: 0.2rem 0.08rem 0.25rem; }
@@ -484,6 +493,9 @@ PAGE = r"""<!DOCTYPE html>
       footer { padding: 0.2rem 1rem 0.35rem; font-size: 0.75rem; }
     }
     @media (max-width: 800px) {
+      header { height: auto; min-height: 5rem; overflow: visible; flex-wrap: wrap; }
+      .header-right { flex-wrap: wrap; }
+      .header-right .status { max-height: none; overflow: visible; }
       html, body { overflow: auto; height: auto; max-height: none; }
       main {
         grid-template-columns: 1fr;
@@ -1404,6 +1416,7 @@ PAGE = r"""<!DOCTYPE html>
       <div class="status" id="status">Loading the farm…</div>
       <button class="btn sound-toggle" id="sound-toggle" type="button" aria-pressed="true" title="Sound effects on this device">&#128266; Sound</button>
       <button class="btn sound-toggle" id="music-toggle" type="button" aria-pressed="true" title="Music on this device">&#127925; Music</button>
+      <button class="btn" id="open-saves" type="button">Saves</button>
       <button class="btn" id="open-settings" type="button">Settings</button>
     </div>
   </header>
@@ -1447,7 +1460,6 @@ PAGE = r"""<!DOCTYPE html>
         <button class="btn" id="open-table" type="button" hidden>Table</button>
         <button class="btn" id="open-kitchen" type="button" hidden>Kitchen</button>
         <button class="btn" id="open-journal" type="button">Journal <kbd>J</kbd></button>
-        <button class="btn" id="open-saves" type="button">Saves</button>
       </div>
       <details class="recipe-book" id="recipe-book" hidden>
         <summary class="recipe-book-head">Recipe book</summary>
@@ -3488,10 +3500,7 @@ PAGE = r"""<!DOCTYPE html>
         timeStatMarkup(data) +
         "<span class='gold'><b>" + s.gold + "G</b></span>" +
         "<span class='turn'>Turn: <b>" + displayName(current) + "</b>" + autopassCountdownMarkup(data) + "</span>" +
-        energyBits +
-        "<span class='playing-as'>Playing as " + displayName(PLAYER) +
-          (data.your_turn ? "" : " — waiting, it's " + displayName(current) + "'s turn") +
-        "</span>";
+        energyBits;
       renderBackpack(data);
       renderRecipeBook(data);
       renderFishBook(data);
