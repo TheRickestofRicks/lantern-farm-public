@@ -1,0 +1,1179 @@
+{
+  "max_energy": 100,
+  "action_energy": {
+    "till": 10,
+    "plant": 10,
+    "water": 10,
+    "harvest": 0,
+    "buy": 0,
+    "sell": 0,
+    "end_turn": 0,
+    "pluck": 5,
+    "move": 5,
+    "eat": 0,
+    "drink": 0,
+    "take": 0,
+    "take_ground": 1,
+    "drop": 0,
+    "craft": 5,
+    "fertilize": 5,
+    "herbicide": 5,
+    "place_sprinkler": 5,
+    "place_greenhouse": 10,
+    "pick_up_sprinkler": 5,
+    "rotate_sprinkler": 0,
+    "craft_sprinkler": 5,
+    "unearth": 5,
+    "unearth_stump": 20,
+    "chop": 10,
+    "forage": 5,
+    "mine": 10,
+    "climb_down": 5,
+    "climb_up": 5,
+    "enter_mine": 5,
+    "rest": 0,
+    "strike": 5,
+    "flee": 5,
+    "forge": 5,
+    "fuel_fireplace": 5,
+    "fuel_stove": 5,
+    "build_chest": 25,
+    "build_kotatsu": 25,
+    "build_pantry": 25,
+    "upgrade_chest": 5,
+    "build_table": 25,
+    "upgrade_table": 5,
+    "lay_floor": 10,
+    "craft_runestone": 5,
+    "enchant": 0,
+    "build_bed": 25,
+    "upgrade_bed": 25,
+    "build_cellar": 25,
+    "give": 0,
+    "repair_elevator": 10,
+    "ride_elevator": 5
+  },
+  "cooking": {
+    "recipe_levels": {
+      "strawberry_jam": 0,
+      "kabocha_soup": 0,
+      "roasted_chestnuts": 1,
+      "pumpkin_soup": 1,
+      "bread_and_butter": 1,
+      "root_stew": 1,
+      "onion_soup": 2,
+      "mushroom_soup": 2,
+      "strawberry_milk": 2,
+      "dandelion_tea": 2,
+      "jam_toast": 3,
+      "buttered_kabocha": 3,
+      "roasted_potatoes": 3,
+      "garden_salad": 3,
+      "garden_soup": 4,
+      "rhubarb_jam": 4,
+      "asparagus_and_peas": 5,
+      "succotash": 5,
+      "creamed_spinach": 5,
+      "three_sisters": 6,
+      "kabocha_cream_soup": 6,
+      "rhubarb_strawberry_jam": 6,
+      "small_fish_sashimi": 7,
+      "grilled_small_fish": 7,
+      "protein_fish_sashimi": 8,
+      "grilled_protein_fish": 8,
+      "small_fish_chowder": 8,
+      "fatty_fish_sashimi": 9,
+      "grilled_fatty_fish": 9,
+      "protein_fish_chowder": 9,
+      "fatty_fish_chowder": 10
+    }
+  },
+  "weeds": {
+    "min_new_per_day": 1,
+    "max_new_per_day": 2,
+    "eligible": "tilled_or_planted",
+    "pluck_keep_chance": 50
+  },
+  "weather": {
+    "guaranteed_aurora": ["winter"],
+    "wet": [
+      "rain",
+      "storm",
+      "snow"
+    ],
+    "no_growth": [
+      "snow"
+    ],
+    "forecast": {
+      "days": 7,
+      "near": 0.9,
+      "far": 0.5
+    },
+    "seasons": {
+      "spring": {
+        "sun": 25,
+        "cloud": 20,
+        "rain": 50,
+        "storm": 5,
+        "snow": 0
+      },
+      "summer": {
+        "sun": 55,
+        "cloud": 15,
+        "rain": 10,
+        "storm": 20,
+        "snow": 0
+      },
+      "autumn": {
+        "sun": 26,
+        "cloud": 28,
+        "rain": 30,
+        "storm": 10,
+        "snow": 4,
+        "aurora": 2
+      },
+      "winter": {
+        "sun": 20,
+        "cloud": 20,
+        "rain": 8,
+        "storm": 0,
+        "snow": 50,
+        "aurora": 2
+      }
+    }
+  },
+  "snacks_per_turn": 3,
+  "satiety": {
+    "slow_cap": 50,
+    "crash_floor": -20,
+    "crash_energy_floor": 5,
+    "energy_per_slow_point": 2
+  },
+  "pass_out_energy": 50,
+  "sleeping_bag": {
+    "price": 120
+  },
+  "greenhouse_kit": {
+    "price": 500
+  },
+  "till_hold_days": 5,
+  "pack_slots": 4,
+  "pack_stack": 8,
+  "recipes": {
+    "strawberry_jam": {
+      "name": "strawberry jam",
+      "berries": 3,
+      "eat_energy": 32,
+      "sell_price": 90,
+      "description": "Three berries simmered with sugar into a jar of jam. A hearty snack, still worth a little more than the fruit and sugar apart.",
+      "ingredients": {
+        "sugar": 1
+      },
+      "sellable": true,
+      "eat_fast": 32,
+      "eat_slow": 0,
+      "eat_crash": 12
+    },
+    "kabocha_soup": {
+      "name": "kabocha soup",
+      "ingredients": {
+        "kabocha": 1
+      },
+      "eat_energy": 55,
+      "sell_price": 70,
+      "description": "A bowl of roasted kabocha soup. Restores more energy than eating the squash raw.",
+      "sellable": false,
+      "eat_fast": 10,
+      "eat_slow": 45,
+      "eat_crash": 0
+    },
+    "root_stew": {
+      "name": "root stew",
+      "ingredients": {
+        "carrot": 1,
+        "turnip": 1
+      },
+      "eat_energy": 50,
+      "sell_price": 70,
+      "description": "A carrot and a turnip stewed together. Warm and filling.",
+      "sellable": false,
+      "eat_fast": 8,
+      "eat_slow": 42,
+      "eat_crash": 0
+    },
+    "bread_and_butter": {
+      "name": "bread and butter",
+      "ingredients": {
+        "bread": 1,
+        "butter": 1
+      },
+      "eat_energy": 22,
+      "sell_price": 28,
+      "description": "A loaf split and spread with butter. More filling than eating them separately.",
+      "sellable": false,
+      "no_stove": true,
+      "eat_fast": 12,
+      "eat_slow": 10,
+      "eat_crash": 0
+    },
+    "jam_toast": {
+      "name": "jam toast",
+      "ingredients": {
+        "bread": 1,
+        "any_jam": 1
+      },
+      "eat_energy": 50,
+      "sell_price": 115,
+      "description": "Toast with a spoon of jam, any kind. A sweeter snack than the jam alone.",
+      "sellable": false,
+      "eat_fast": 50,
+      "eat_slow": 0,
+      "eat_crash": 15
+    },
+    "strawberry_milk": {
+      "name": "strawberry milk",
+      "ingredients": {
+        "milk": 1,
+        "any_berry": 1
+      },
+      "eat_energy": 45,
+      "sell_price": 45,
+      "description": "Cold milk stirred with a crushed strawberry. Restores more than the fruit and milk on their own.",
+      "sellable": false,
+      "eat_fast": 32,
+      "eat_slow": 13,
+      "eat_crash": 10,
+      "no_stove": true
+    },
+    "buttered_kabocha": {
+      "name": "buttered kabocha",
+      "ingredients": {
+        "kabocha": 1,
+        "butter": 1
+      },
+      "eat_energy": 56,
+      "sell_price": 75,
+      "description": "Roasted kabocha with a melt of butter. Heartier than the squash raw.",
+      "sellable": false,
+      "eat_fast": 22,
+      "eat_slow": 34,
+      "eat_crash": 0
+    },
+    "kabocha_cream_soup": {
+      "name": "kabocha cream soup",
+      "ingredients": {
+        "kabocha": 1,
+        "milk": 1,
+        "butter": 1
+      },
+      "eat_energy": 70,
+      "sell_price": 88,
+      "description": "A richer kabocha soup finished with milk and butter. The coziest bowl in the kitchen.",
+      "sellable": false,
+      "eat_fast": 20,
+      "eat_slow": 50,
+      "eat_crash": 0
+    },
+    "onion_soup": {
+      "name": "onion soup",
+      "name_plural": "bowls of onion soup",
+      "ingredients": {
+        "any_onion": 1,
+        "milk": 1
+      },
+      "eat_energy": 28,
+      "sell_price": 32,
+      "description": "A small pot of soup from an onion, grown or wild, and a bottle of milk. More filling than eating them raw.",
+      "sellable": false,
+      "eat_fast": 8,
+      "eat_slow": 20,
+      "eat_crash": 0
+    },
+    "wild_berry_jam": {
+      "name": "wild berry jam",
+      "ingredients": {
+        "wild_berry": 3,
+        "sugar": 1
+      },
+      "eat_energy": 26,
+      "sell_price": 55,
+      "description": "Three handfuls of wild berries simmered with sugar into a jar of jam. A sweeter snack than the berries raw.",
+      "sellable": true,
+      "eat_fast": 26,
+      "eat_slow": 0,
+      "eat_crash": 10
+    },
+    "mushroom_soup": {
+      "name": "mushroom soup",
+      "ingredients": {
+        "wild_mushroom": 1,
+        "milk": 1
+      },
+      "eat_energy": 32,
+      "sell_price": 40,
+      "description": "A cooked wild mushroom simmered with milk. The safe way to eat what you find in the autumn hills.",
+      "sellable": false,
+      "eat_fast": 8,
+      "eat_slow": 24,
+      "eat_crash": 0
+    },
+    "roasted_chestnuts": {
+      "name": "roasted chestnuts",
+      "ingredients": {
+        "chestnut": 1
+      },
+      "eat_energy": 35,
+      "sell_price": 20,
+      "description": "A chestnut scored and roasted on the stove until it splits. Warm, sweet, and once a year.",
+      "sellable": false,
+      "eat_fast": 8,
+      "eat_slow": 27,
+      "eat_crash": 0
+    },
+    "rhubarb_strawberry_jam": {
+      "name": "rhubarb strawberry jam",
+      "ingredients": {
+        "rhubarb": 2,
+        "any_berry": 1,
+        "sugar": 1
+      },
+      "eat_energy": 38,
+      "sell_price": 95,
+      "sellable": true,
+      "description": "Tart rhubarb simmered with a strawberry and sugar. A brighter jam than strawberries alone, and worth more than the fruit and sugar apart.",
+      "eat_fast": 34,
+      "eat_slow": 4,
+      "eat_crash": 10
+    },
+    "garden_salad": {
+      "name": "garden salad",
+      "ingredients": {
+        "lettuce": 1,
+        "tomato": 1,
+        "cucumber": 1
+      },
+      "eat_energy": 36,
+      "sell_price": 72,
+      "sellable": false,
+      "no_stove": true,
+      "description": "A bowl of lettuce, tomato, and cucumber. Cooler than eating the vegetables raw.",
+      "eat_fast": 22,
+      "eat_slow": 14,
+      "eat_crash": 0
+    },
+    "roasted_potatoes": {
+      "name": "roasted potatoes",
+      "name_plural": "servings of roasted potatoes",
+      "ingredients": {
+        "potato": 2,
+        "butter": 1
+      },
+      "eat_energy": 42,
+      "sell_price": 52,
+      "sellable": false,
+      "description": "Two potatoes roasted with a pat of butter. Heartier than the potatoes raw.",
+      "eat_fast": 6,
+      "eat_slow": 36,
+      "eat_crash": 0
+    },
+    "pumpkin_soup": {
+      "name": "pumpkin soup",
+      "ingredients": {
+        "pumpkin": 1
+      },
+      "eat_energy": 52,
+      "sell_price": 62,
+      "sellable": false,
+      "description": "A bowl of roasted pumpkin soup. Restores more energy than eating the pumpkin raw.",
+      "eat_fast": 10,
+      "eat_slow": 42,
+      "eat_crash": 0
+    },
+    "garden_soup": {
+      "name": "garden soup",
+      "name_plural": "bowls of garden soup",
+      "ingredients": {
+        "any_vegetable": 3,
+        "milk": 1
+      },
+      "sell_price": 55,
+      "sellable": false,
+      "description": "Any three garden vegetables simmered in milk. Whatever the garden is giving, it is always a meal.",
+      "eat_energy": 54,
+      "eat_fast": 16,
+      "eat_slow": 38,
+      "eat_crash": 0
+    },
+    "rhubarb_jam": {
+      "name": "rhubarb jam",
+      "name_plural": "jars of rhubarb jam",
+      "ingredients": {
+        "rhubarb": 2,
+        "sugar": 1
+      },
+      "sell_price": 70,
+      "sellable": true,
+      "description": "Tart rhubarb stalks simmered down with sugar. Less sweet than strawberry jam, and worth more than the stalks and sugar apart.",
+      "eat_energy": 28,
+      "eat_fast": 26,
+      "eat_slow": 2,
+      "eat_crash": 8
+    },
+    "asparagus_and_peas": {
+      "name": "asparagus and peas",
+      "name_plural": "plates of asparagus and peas",
+      "ingredients": {
+        "asparagus": 1,
+        "pea": 1,
+        "butter": 1
+      },
+      "sell_price": 60,
+      "sellable": false,
+      "description": "Tender asparagus spears and fresh peas tossed in butter. A spring plate.",
+      "eat_energy": 44,
+      "eat_fast": 14,
+      "eat_slow": 30,
+      "eat_crash": 0
+    },
+    "succotash": {
+      "name": "succotash",
+      "name_plural": "skillets of succotash",
+      "ingredients": {
+        "corn": 1,
+        "bush_bean": 1,
+        "onion": 1
+      },
+      "sell_price": 68,
+      "sellable": false,
+      "description": "Sweet corn, beans and onion fried together in one pan. An early autumn supper.",
+      "eat_energy": 52,
+      "eat_fast": 16,
+      "eat_slow": 36,
+      "eat_crash": 0
+    },
+    "creamed_spinach": {
+      "name": "creamed spinach",
+      "name_plural": "bowls of creamed spinach",
+      "ingredients": {
+        "spinach": 1,
+        "milk": 1,
+        "butter": 1
+      },
+      "sell_price": 36,
+      "sellable": false,
+      "description": "Spinach wilted into milk and butter. Soft, green and warm, and it keeps well through the cold months.",
+      "eat_energy": 38,
+      "eat_fast": 10,
+      "eat_slow": 28,
+      "eat_crash": 0
+    },
+    "three_sisters": {
+      "name": "three sisters",
+      "name_plural": "plates of the three sisters",
+      "ingredients": {
+        "corn": 1,
+        "bush_bean": 1,
+        "any_squash": 1
+      },
+      "sell_price": 92,
+      "sellable": false,
+      "description": "Corn, beans and a squash, grown and eaten together. A big, slow-burning autumn plate, just under the richest soups.",
+      "eat_energy": 58,
+      "eat_fast": 14,
+      "eat_slow": 44,
+      "eat_crash": 0
+    },
+    "small_fish_sashimi": {
+      "name": "small fish sashimi",
+      "name_plural": "plates of small fish sashimi",
+      "ingredients": {
+        "fish_small": 1
+      },
+      "sell_price": 0,
+      "sellable": false,
+      "no_stove": true,
+      "description": "Thin slices of any small fish (minnow, smelt, sunfish, bluegill or perch), cut at the kitchen with no fire needed. Raw fish is only safe to eat this way. Little lean fish: a few bites each, so the fast energy leads.",
+      "eat_energy": 14,
+      "eat_fast": 4,
+      "eat_slow": 10,
+      "eat_crash": 0
+    },
+    "protein_fish_sashimi": {
+      "name": "protein fish sashimi",
+      "name_plural": "plates of protein fish sashimi",
+      "ingredients": {
+        "fish_protein": 1
+      },
+      "sell_price": 0,
+      "sellable": false,
+      "no_stove": true,
+      "description": "Thin slices of any protein fish (trout, bass, pike, catfish, burbot, lake trout or carp), cut at the kitchen with no fire needed. Raw fish is only safe to eat this way. Firm white-fleshed fish: a balanced meal.",
+      "eat_energy": 23,
+      "eat_fast": 4,
+      "eat_slow": 19,
+      "eat_crash": 0
+    },
+    "fatty_fish_sashimi": {
+      "name": "fatty fish sashimi",
+      "name_plural": "plates of fatty fish sashimi",
+      "ingredients": {
+        "fish_fatty": 1
+      },
+      "sell_price": 0,
+      "sellable": false,
+      "no_stove": true,
+      "description": "Thin slices of any fatty fish (salmon, golden carp, sturgeon or aurora char), cut at the kitchen with no fire needed. Raw fish is only safe to eat this way. Oily, rich fish: a big, slow meal.",
+      "eat_energy": 38,
+      "eat_fast": 4,
+      "eat_slow": 34,
+      "eat_crash": 0
+    },
+    "grilled_small_fish": {
+      "name": "grilled small fish",
+      "name_plural": "grilled small fish",
+      "ingredients": {
+        "fish_small": 1
+      },
+      "sell_price": 0,
+      "sellable": false,
+      "description": "Any small fish (minnow, smelt, sunfish, bluegill or perch) grilled on the stove. Little lean fish: a few bites each, so the fast energy leads.",
+      "eat_energy": 27,
+      "eat_fast": 8,
+      "eat_slow": 19,
+      "eat_crash": 0
+    },
+    "grilled_protein_fish": {
+      "name": "grilled protein fish",
+      "name_plural": "grilled protein fish",
+      "ingredients": {
+        "fish_protein": 1
+      },
+      "sell_price": 0,
+      "sellable": false,
+      "description": "Any protein fish (trout, bass, pike, catfish, burbot, lake trout or carp) grilled on the stove. Firm white-fleshed fish: a balanced meal.",
+      "eat_energy": 36,
+      "eat_fast": 7,
+      "eat_slow": 29,
+      "eat_crash": 0
+    },
+    "grilled_fatty_fish": {
+      "name": "grilled fatty fish",
+      "name_plural": "grilled fatty fish",
+      "ingredients": {
+        "fish_fatty": 1
+      },
+      "sell_price": 0,
+      "sellable": false,
+      "description": "Any fatty fish (salmon, golden carp, sturgeon or aurora char) grilled on the stove. Oily, rich fish: a big, slow meal.",
+      "eat_energy": 51,
+      "eat_fast": 7,
+      "eat_slow": 44,
+      "eat_crash": 0
+    },
+    "small_fish_chowder": {
+      "name": "small fish chowder",
+      "name_plural": "bowls of small fish chowder",
+      "ingredients": {
+        "fish_small": 1,
+        "potato": 1,
+        "milk": 1
+      },
+      "sell_price": 0,
+      "sellable": false,
+      "description": "Any small fish (minnow, smelt, sunfish, bluegill or perch), a potato, and milk simmered into a chowder. Little lean fish: a few bites each, so the fast energy leads.",
+      "eat_energy": 56,
+      "eat_fast": 22,
+      "eat_slow": 34,
+      "eat_crash": 0
+    },
+    "protein_fish_chowder": {
+      "name": "protein fish chowder",
+      "name_plural": "bowls of protein fish chowder",
+      "ingredients": {
+        "fish_protein": 1,
+        "potato": 1,
+        "milk": 1
+      },
+      "sell_price": 0,
+      "sellable": false,
+      "description": "Any protein fish (trout, bass, pike, catfish, burbot, lake trout or carp), a potato, and milk simmered into a chowder. Firm white-fleshed fish: a balanced meal.",
+      "eat_energy": 65,
+      "eat_fast": 21,
+      "eat_slow": 44,
+      "eat_crash": 0
+    },
+    "fatty_fish_chowder": {
+      "name": "fatty fish chowder",
+      "name_plural": "bowls of fatty fish chowder",
+      "ingredients": {
+        "fish_fatty": 1,
+        "potato": 1,
+        "milk": 1
+      },
+      "sell_price": 0,
+      "sellable": false,
+      "description": "Any fatty fish (salmon, golden carp, sturgeon or aurora char), a potato, and milk simmered into a chowder. Oily, rich fish: a big, slow meal.",
+      "eat_energy": 80,
+      "eat_fast": 30,
+      "eat_slow": 50,
+      "eat_crash": 0
+    },
+    "dandelion_tea": {
+      "name": "dandelion tea",
+      "name_plural": "cups of dandelion tea",
+      "ingredients": {
+        "dandelion": 2
+      },
+      "sell_price": 0,
+      "sellable": false,
+      "description": "Two dandelions steeped on the stove. A gentle cup, mostly slow energy.",
+      "eat_energy": 6,
+      "eat_fast": 1,
+      "eat_slow": 5,
+      "eat_crash": 0
+    },
+    "ingredient_soup": {
+      "name": "ingredient soup",
+      "name_plural": "bowls of ingredient soup",
+      "toss_only": true,
+      "sell_price": 0,
+      "sellable": false,
+      "description": "Whatever went in the pot, simmered together. Thin and weak, but it is still a cooked dish.",
+      "eat_energy": 6,
+      "eat_fast": 2,
+      "eat_slow": 4,
+      "eat_crash": 0
+    }
+  },
+  "fertilizers": {
+    "fertilizer_general": {
+      "price": 15
+    },
+    "fertilizer_yield": {
+      "price": 25
+    },
+    "fertilizer_growth": {
+      "price": 20
+    }
+  },
+  "staples": {
+    "bread": {
+      "price": 8,
+      "sell_price": 4,
+      "eat_energy": 5,
+      "eat_fast": 4,
+      "eat_slow": 1
+    },
+    "butter": {
+      "price": 10,
+      "sell_price": 5,
+      "eat_energy": 6,
+      "eat_fast": 5,
+      "eat_slow": 1
+    },
+    "milk": {
+      "price": 8,
+      "sell_price": 4,
+      "eat_energy": 8,
+      "eat_fast": 3,
+      "eat_slow": 5
+    },
+    "sugar": {
+      "price": 5,
+      "sell_price": 2
+    },
+    "herbal_tea": {
+      "price": 15,
+      "sell_price": 7
+    },
+    "dough_bait": {
+      "price": 3,
+      "sell_price": 1
+    },
+    "chestnut": {
+      "price": 40,
+      "sell_price": 8,
+      "seasons": ["spring", "summer", "autumn"]
+    },
+    "acorn": {
+      "price": 30,
+      "sell_price": 4,
+      "seasons": ["spring", "summer", "autumn"]
+    },
+    "maple_seed": {
+      "price": 35,
+      "sell_price": 5,
+      "seasons": ["spring", "summer", "autumn"]
+    }
+  },
+  "max_hp": 100,
+  "hp_faint_energy": 25,
+  "away_hp_restore_cap": 50,
+  "homesickness": {
+    "energy_penalty": 5,
+    "max_penalty": 50
+  },
+  "hills": {
+    "tree_days": {
+      "sapling": 3,
+      "young": 4,
+      "stump": 4
+    },
+    "log_forage_days": 3,
+    "tree_seeds": {
+      "chestnut": "chestnut",
+      "acorn": "oak",
+      "maple_seed": "maple"
+    },
+    "tree_seed_seasons": ["spring", "summer", "autumn"],
+    "chestnut_drop": {
+      "season": "autumn",
+      "first_day": 1
+    },
+    "autumn_sprouts": {
+      "species": "chestnut",
+      "first_day": 1,
+      "daily_chance": 10,
+      "cap": 2
+    },
+    "chop_wood": 2,
+    "chop_wood_min": 2,
+    "chop_wood_max": 3,
+    "forage_sell_prices": {
+      "wild_onion": 8,
+      "wild_berry": 10,
+      "wild_mushroom": 8,
+      "oyster_mushroom": 6,
+      "pasque_flower": 15,
+      "dandelion": 1
+    },
+    "forage_cap": 2,
+    "forage_min": 0,
+    "forage_max": 2,
+    "wildflowers": {
+      "season": "spring",
+      "daily_chance": {"pasque_flower": 35},
+      "cap": {"pasque_flower": 1}
+    }
+  },
+  "mine": {
+    "max_floor": 25,
+    "safe_floors": [
+      5,
+      10,
+      15,
+      20,
+      25
+    ],
+    "rest_energy": 25,
+    "pickaxe_price": 40,
+    "upgrade_ore": 8,
+    "tool_energy": {
+      "basic": 10,
+      "copper": 8,
+      "iron": 6,
+      "gold": 4
+    },
+    "quartz_chance": 15,
+    "runestone": {
+      "bands": [
+        [
+          1,
+          4,
+          3
+        ],
+        [
+          6,
+          9,
+          6
+        ],
+        [
+          11,
+          14,
+          9
+        ],
+        [
+          16,
+          19,
+          12
+        ],
+        [
+          21,
+          24,
+          16
+        ]
+      ]
+    },
+    "slime": {
+      "kind": "grey",
+      "hp": 20,
+      "damage": 8,
+      "strike_damage": 10,
+      "counts": [
+        [
+          6,
+          9,
+          0,
+          1
+        ],
+        [
+          11,
+          14,
+          0,
+          2
+        ],
+        [
+          16,
+          19,
+          1,
+          2
+        ],
+        [
+          21,
+          24,
+          1,
+          3
+        ]
+      ]
+    },
+    "runestone_drop": {
+      "min": 1,
+      "max": 3,
+      "pure_chance": 10
+    },
+    "runestone_floor": {
+      "min": 6,
+      "max": 9
+    },
+    "elevator": {
+      "repair": {
+        "wood": 5
+      }
+    }
+  },
+  "cabin_comfort": {
+    "fire_bonus": 10,
+    "fed_bonus": 10,
+    "fire_wood": 1,
+    "fed_energy": 10,
+    "tea_bonus": 10,
+    "together_bonus": 10,
+    "together_energy": 10,
+    "stove_wood": 1
+  },
+  "town": {
+    "instant_sell_energy": 50
+  },
+  "chest": {
+    "build": {
+      "wood": 8
+    },
+    "build_row": 1,
+    "build_col": 2,
+    "stack": 16,
+    "tiers": {
+      "wood": {
+        "slots": 12,
+        "rows": 1,
+        "cols": 12,
+        "band": "#7a4e24"
+      },
+      "copper": {
+        "slots": 24,
+        "rows": 2,
+        "cols": 12,
+        "band": "#b87333",
+        "cost": {
+          "copper_ore": 8
+        }
+      },
+      "iron": {
+        "slots": 36,
+        "rows": 3,
+        "cols": 12,
+        "band": "#8a8d91",
+        "cost": {
+          "iron_ore": 8
+        }
+      },
+      "gold": {
+        "slots": 48,
+        "rows": 4,
+        "cols": 12,
+        "band": "#d4a017",
+        "cost": {
+          "gold_ore": 8
+        }
+      }
+    }
+  },
+  "chest_stack": 16,
+  "xp": {
+    "mining": {
+      "stone": 2,
+      "copper_ore": 5,
+      "iron_ore": 8,
+      "gold_ore": 12,
+      "runestone_ore": 15,
+      "gem_bonus": 5
+    },
+    "woodcutting": {
+      "tree": 5
+    },
+    "farming": {
+      "plant": 1,
+      "harvest": 4,
+      "water": 0
+    },
+    "combat": {
+      "slime": 10
+    },
+    "level_cap": 10,
+    "levels": [
+      0,
+      40,
+      100,
+      200,
+      350,
+      550,
+      800,
+      1100,
+      1500,
+      2000,
+      2500
+    ],
+    "foraging": {
+      "pick": 3
+    },
+    "fishing": {
+      "common": 5,
+      "uncommon": 10,
+      "rare": 20,
+      "miss": 1
+    },
+    "magic": {
+      "ring": 50,
+      "energy_per_xp": 2,
+      "runestone": 5
+    },
+    "cooking": {
+      "dish": 5,
+      "soup": 2,
+      "discover": 5
+    }
+  },
+  "creation": {
+    "table": {
+      "row": 2,
+      "col": 2,
+      "build": {
+        "wood": 8
+      },
+      "upgrade": {
+        "runestone_ore": 2
+      }
+    },
+    "runestone": {
+      "ore": 1,
+      "out": 1,
+      "energy": 5
+    },
+    "enchants": {
+      "improved_yield": {
+        "name": "Improved Yield",
+        "target": "pickaxe",
+        "skill": "mining",
+        "skill_level": 5,
+        "runestones": 5,
+        "energy": 50,
+        "yield_chance": 25,
+        "gem_bonus": 5
+      },
+      "superior_yield": {
+        "name": "Superior Yield",
+        "target": "pickaxe",
+        "skill": "mining",
+        "skill_level": 10,
+        "runestones": 10,
+        "energy": 100,
+        "yield_chance": 50,
+        "gem_bonus": 10,
+        "replaces": "improved_yield"
+      },
+      "nimble": {
+        "name": "Nimble",
+        "target": "boots",
+        "overall_level": 10,
+        "runestones": 10,
+        "energy": 100,
+        "move_discount": 1
+      },
+      "travel": {
+        "name": "Travel",
+        "target": "boots",
+        "overall_level": 20,
+        "runestones": 15,
+        "energy": 100,
+        "move_discount": 1,
+        "move_minutes_factor": 0,
+        "replaces": "nimble",
+        "worn_name": "Travel Boots"
+      },
+      "axe_yield": {
+        "name": "Yield",
+        "target": "axe",
+        "skill": "woodcutting",
+        "skill_level": 5,
+        "runestones": 5,
+        "energy": 50,
+        "wood_bonus": 1
+      },
+      "magic_rod": {
+        "name": "Magic",
+        "target": "fishing_rod",
+        "skill": "fishing",
+        "skill_level": 7,
+        "runestones": 10,
+        "energy": 100,
+        "worn_name": "Magic Fishing Rod"
+      }
+    }
+  },
+  "movement": {
+    "default": 5,
+    "hiking_areas": [
+      "hills",
+      "mine"
+    ],
+    "hiking_boots": 4
+  },
+  "rings": {
+    "promise": {
+      "ore": 1,
+      "energy": 40
+    },
+    "self_reliance": {
+      "ore": 1,
+      "energy": 40,
+      "energy_cap": 20
+    },
+    "call": {
+      "energy": 0,
+      "reminder_days": 7
+    }
+  },
+  "beds": {
+    "row": 1,
+    "col": 1,
+    "build": {
+      "wood": 5
+    },
+    "upgrade": {
+      "wood": 8
+    }
+  },
+  "time": {
+    "day_minutes": 240,
+    "real_minutes_per_minute": 6,
+    "minutes_per_energy": 2,
+    "day_sleep_factor": 0.5,
+    "debt_repay_minutes_per_10": 5,
+    "sleep_debt_per_10": 5,
+    "tea_negates_day_sleep_penalty": true,
+    "season_change_syncs_clocks": true,
+    "walk_minutes_per_energy": 1,
+    "walk_night_double": false,
+    "pickup_minutes_per_energy": 1,
+    "pickup_night_double": false,
+    "tool_minute_factors": {
+      "basic": 1.0,
+      "copper": 0.85,
+      "iron": 0.70,
+      "gold": 0.50,
+      "runestone": 0.40
+    },
+    "daylight": {
+      "spring": [60, 180],
+      "summer": [40, 200],
+      "autumn": [60, 180],
+      "winter": [77, 163]
+    },
+    "night_multiplier": 2,
+    "sleep": {
+      "needed": 80,
+      "hour_minutes": 10,
+      "penalty_per_hour": 10,
+      "pass_out_debt": 100,
+      "pass_out_minutes": 120,
+      "debt_after_pass_out": 50,
+      "awake_ok": 160,
+      "awake_passout": 240
+    }
+  },
+  "tools": {
+    "hoe": {"starting": 1, "price": 20},
+    "watering_can": {"starting": 1, "price": 25},
+    "shovel": {"starting": 1, "price": 20},
+    "axe": {"starting": 1, "price": 25},
+    "pickaxe": {"starting": 0, "price": 40},
+    "fishing_rod": {"starting": 0, "price": 60}
+  },
+  "shop": {
+    "wood": {
+      "price": 25
+    }
+  },
+  "fishing": {
+    "cast_energy": 10,
+    "storm_extra_energy": 5,
+    "magic_rod_energy_discount": 3,
+    "bite_chance": {"sun": 50, "cloud": 55, "rain": 70, "storm": 65, "snow": 55, "aurora": 60},
+    "bait_bite": {"dough_bait": -10, "worm": 0, "minnow": 5},
+    "bite_per_level": 2,
+    "bite_max": 95,
+    "magic_rod": {"bite_bonus": 15, "uncommon_factor": 1.5, "rare_factor": 2.5},
+    "rarity_weight": {"common": 60, "uncommon": 25, "rare": 8},
+    "likes_factor": 2.5,
+    "storm_rare_factor": 3.0,
+    "clear_common_factor": 1.5,
+    "clear_rare_factor": 0.5,
+    "pressure_step": 20,
+    "pressure_floor": 40,
+    "pressure_days": 7,
+    "dig_worms_energy": 10,
+    "worm_chance": {"sun": 35, "cloud": 50, "rain": 80, "storm": 80, "snow": 0, "aurora": 0},
+    "worms_wet": 2,
+    "worms_dry": 1,
+    "fish": {
+      "minnow": {"sell_price": 4},
+      "sunfish": {"sell_price": 12},
+      "rainbow_trout": {"sell_price": 30},
+      "golden_carp": {"sell_price": 90},
+      "bluegill": {"sell_price": 12},
+      "catfish": {"sell_price": 32},
+      "largemouth_bass": {"sell_price": 35},
+      "sturgeon": {"sell_price": 100},
+      "perch": {"sell_price": 14},
+      "carp": {"sell_price": 15},
+      "pike": {"sell_price": 40},
+      "salmon": {"sell_price": 85},
+      "smelt": {"sell_price": 10},
+      "burbot": {"sell_price": 34},
+      "lake_trout": {"sell_price": 38},
+      "aurora_char": {"sell_price": 120}
+    }
+  },
+  "cellar": {
+    "build": {
+      "wood": 8,
+      "stone": 16
+    },
+    "build_row": 1,
+    "build_col": 3
+  },
+  "porch_light": {
+    "homesickness_relief": 5,
+    "beckon_discount": 1,
+    "beckon_after_steps": 2
+  }
+}

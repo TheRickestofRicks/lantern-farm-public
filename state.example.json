@@ -1,0 +1,143 @@
+{
+  "day": 1,
+  "season": "spring",
+  "weather": "sun",
+  "weather_seed": 1,
+  "gold": 80,
+  "inventory": {
+    "strawberry_seed": 2,
+    "strawberry": 0,
+    "everbearing_seedling": 0,
+    "everbearing": 0,
+    "kabocha_seed": 0,
+    "turnip_seed": 0,
+    "carrot_seed": 0,
+    "kabocha": 0,
+    "turnip": 0,
+    "carrot": 0
+  },
+  "tiles": [
+    [
+      {
+        "type": "soil",
+        "tilled": false,
+        "watered": false,
+        "crop": null,
+        "weed": null,
+        "weedy": false,
+        "weedy_ticks": 0
+      },
+      {
+        "type": "soil",
+        "tilled": false,
+        "watered": false,
+        "crop": null,
+        "weed": null,
+        "weedy": false,
+        "weedy_ticks": 0
+      },
+      {
+        "type": "cabin",
+        "tilled": false,
+        "watered": false,
+        "crop": null,
+        "weed": null,
+        "weedy": false,
+        "weedy_ticks": 0
+      }
+    ],
+    [
+      {
+        "type": "soil",
+        "tilled": false,
+        "watered": false,
+        "crop": null,
+        "weed": null,
+        "weedy": false,
+        "weedy_ticks": 0
+      },
+      {
+        "type": "soil",
+        "tilled": false,
+        "watered": false,
+        "crop": null,
+        "weed": null,
+        "weedy": false,
+        "weedy_ticks": 0
+      },
+      {
+        "type": "soil",
+        "tilled": false,
+        "watered": false,
+        "crop": null,
+        "weed": null,
+        "weedy": false,
+        "weedy_ticks": 0
+      }
+    ],
+    [
+      {
+        "type": "soil",
+        "tilled": false,
+        "watered": false,
+        "crop": null,
+        "weed": null,
+        "weedy": false,
+        "weedy_ticks": 0
+      },
+      {
+        "type": "soil",
+        "tilled": false,
+        "watered": false,
+        "crop": null,
+        "weed": null,
+        "weedy": false,
+        "weedy_ticks": 0
+      },
+      {
+        "type": "soil",
+        "tilled": false,
+        "watered": false,
+        "crop": null,
+        "weed": null,
+        "weedy": false,
+        "weedy_ticks": 0
+      }
+    ]
+  ],
+  "log": [
+    {
+      "day": 1,
+      "text": "A small farm. The cabin lantern in the top-right is already lit."
+    }
+  ],
+  "last_note": null,
+  "year": 1,
+  "journal": {
+    "year": 1,
+    "seasons": {
+      "spring": [],
+      "summer": [],
+      "autumn": [],
+      "winter": []
+    }
+  },
+  "players": {
+    "player1": {
+      "energy": 100,
+      "ended_turn": false,
+      "row": 1,
+      "col": 3,
+      "snacks_eaten": 0
+    },
+    "player2": {
+      "energy": 100,
+      "ended_turn": false,
+      "row": 1,
+      "col": 3,
+      "snacks_eaten": 0
+    }
+  },
+  "current_player": "player1",
+  "days_per_season": 15
+}

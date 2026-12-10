@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+.state.lock
+state.json.tmp
+web.log
+web.pid
+.DS_Store
+.venv/
+venv/
+backups/
+config.local.json
+mcp.env
+.env
+state.json
+local/
+journal-archive.json
+# Named farm slots (state, metadata, per-slot journal).
+saves/
