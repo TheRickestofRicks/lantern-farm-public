@@ -134,6 +134,9 @@ const names = () => played.map((p) => p.src.replace(/^.*\/static\/audio\//, "").
 
   // Track choice by area, season, time of day and rain.
   const add = (t) => ev("MUSIC_TRACKS.push(" + JSON.stringify(t) + ")");
+  // From here on use a small test manifest, so the choices are deterministic.
+  ev("MUSIC_TRACKS.length = 0");
+  add({ id: "farm_winter", group: "farm", season: "winter", kind: "theme" });
   add({ id: "t_farm_spring", group: "farm", season: "spring", kind: "theme" });
   add({ id: "t_farm_night", group: "farm", mood: "night", kind: "theme" });
   add({ id: "t_farm_rain", group: "farm", mood: "rain", kind: "theme" });

@@ -5862,7 +5862,11 @@ PAGE = r"""<!DOCTYPE html>
     // kind: theme (random play), sunrise or sunset (pieces). group: farm, hills, cave or town.
     // season and mood (day, night, rain) are optional; a track without them fits any.
     const MUSIC_TRACKS = [
-      {id: "farm_winter", group: "farm", season: "winter", kind: "theme"}
+      {id: "farm_winter", group: "farm", season: "winter", kind: "theme"},
+      {id: "sunrise", group: "farm", kind: "sunrise"},
+      {id: "sunset", group: "farm", kind: "sunset"},
+      {id: "cave", group: "cave", kind: "theme"},
+      {id: "town", group: "town", kind: "theme"}
     ];
     const MUSIC_GROUP_FOR_AREA = {farm: "farm", cabin: "farm", cellar: "farm", hills: "hills", mine: "cave", town: "town"};
     let musicOn = true;
