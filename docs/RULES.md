@@ -97,9 +97,8 @@ Comfort bonuses only apply to a night spent in the cabin, and they stack:
 | Fire | +10 | Fuel the fireplace (stand at it, 5 energy, 1 wood in the backpack) |
 | Fed | +10 | Eat at least 10 energy worth of food that day, counting fast plus slow (two small snacks, or one heartier one) |
 | Tea | +10 | Drink one herbal tea that day (`drink herbal tea`). One cup per player per day. |
-| Sleeping close | +10 | Both of you wear a Promise Ring from the same forging (see Rings below), sleep in the double bed (not the singles), and anyone who was not carried home still has more than 10 energy. A player who was carried home is tucked into the bed and still qualifies. Being elsewhere in the cabin is still cabin sleep (fire, fed, tea) but not sleeping close. Without the rings, or with only single beds, there is no bonus. |
 
-The morning cap can reach 140 (100 + 10 + 10 + 10 + 10). The fireplace and the stove both go out at dawn. Wood is spent when you fuel them, not at dawn. The stove is for cooking, not for the fire bonus.
+The morning cap can reach 130 (100 + 10 + 10 + 10). The fireplace and the stove both go out at dawn. Wood is spent when you fuel them, not at dawn. The stove is for cooking, not for the fire bonus.
 
 **Sleeping bag.** The honour store sells a sleeping bag for 120G. If it is in your backpack and you end the turn outside the cabin, you sleep in it: same spot (including a mine floor), your energy cap less any sleep debt, no comfort bonuses. HP is restored up to 50, and already-higher HP is left alone. A season change still evicts everyone in the mine to the hills entrance, bag or not, unless you collapsed from 24 hours awake or a sleep debt of 100 (that night you stay on the mine floor you fell on; see Time of day).
 
@@ -128,7 +127,7 @@ First version (LUM-76). Every number is in `rules.json` under `time`.
 
 **Night.** Outdoor actions between sunset and sunrise take double the minutes (energy stays the same). Outdoors is the farm, the hills and the town. The cabin and the mine are indoors, so there is no penalty. A carried lantern will later remove it (not built yet).
 
-**Sleep.** You need 80 minutes of sleep. Your sleep is the longer of: the minutes from when you go to bed until the next sunrise, and 80 minutes minus any time you have been awake past 16 hours (160 minutes). Turning in early still sleeps through to sunrise. A late wake (for example after a 12-hour pass-out) can sleep in past sunrise to get those 80 minutes, unless 16 hours awake has already cut them. Minutes that fall between sunrise and sunset count only half (`time.day_sleep_factor` 0.5) toward the 80 you need and toward clearing debt; minutes after sunset and before sunrise count fully. Drinking herbal tea that day makes daytime minutes count fully (`time.tea_negates_day_sleep_penalty`), wherever you sleep (cabin or sleeping bag), and you still get the +10 cabin bonus if you sleep in the cabin. The clock still advances by the wall-clock minutes you slept, so you wake at the same time. Every full 10 minutes short of 80 effective minutes costs 5 max energy next day (`time.sleep_debt_per_10`). Less than 10 minutes short costs nothing and changes nothing. The penalty is sleep debt: it stacks night after night. To clear it you need extra effective minutes past 80, at 5 minutes per 10 debt (`time.debt_repay_minutes_per_10`); a night of exactly 80 does not wipe leftover debt. Debt lowers your energy cap, so Promise Rings, the Ring of Self-Reliance and cabin comforts all sit on top of the lowered cap.
+**Sleep.** You need 80 minutes of sleep. Your sleep is the longer of: the minutes from when you go to bed until the next sunrise, and 80 minutes minus any time you have been awake past 16 hours (160 minutes). Turning in early still sleeps through to sunrise. A late wake (for example after a 12-hour pass-out) can sleep in past sunrise to get those 80 minutes, unless 16 hours awake has already cut them. Minutes that fall between sunrise and sunset count only half (`time.day_sleep_factor` 0.5) toward the 80 you need and toward clearing debt; minutes after sunset and before sunrise count fully. Drinking herbal tea that day makes daytime minutes count fully (`time.tea_negates_day_sleep_penalty`), wherever you sleep (cabin or sleeping bag), and you still get the +10 cabin bonus if you sleep in the cabin. The clock still advances by the wall-clock minutes you slept, so you wake at the same time. Every full 10 minutes short of 80 effective minutes costs 5 max energy next day (`time.sleep_debt_per_10`). Less than 10 minutes short costs nothing and changes nothing. The penalty is sleep debt: it stacks night after night. To clear it you need extra effective minutes past 80, at 5 minutes per 10 debt (`time.debt_repay_minutes_per_10`); a night of exactly 80 does not wipe leftover debt. Debt lowers your energy cap, so the Ring of Self-Reliance and cabin comforts all sit on top of the lowered cap.
 
 **Sixteen hours awake.** After you have been up for 160 minutes, each further minute awake is subtracted from the 80 minutes of rest you can still get. If you woke at sunrise, that cut is the same size as the shrinking window until the next sunrise, so it is not counted twice. `look` and the page warn you once you are past 16 hours.
 
@@ -314,7 +313,7 @@ Upgrade the chest at the chest tile (5 energy), paying ore from the backpack or 
 
 Starting tools: 1 hoe, 1 watering can, 1 shovel, 1 axe. The honour store sells replacements (hoe 20G, watering can 25G, shovel 20G, axe 25G), always the basic tier, and plain wood at 25G each. A pickaxe is bought after the mine entrance is found, up to two on the farm.
 
-Till needs the hoe in your hands or backpack. Water needs a watering can. Unearth needs the shovel. Chop needs the axe. Breaking rock needs the pickaxe. `wear <item>` moves a ring, boots, clothes, or tool from any backpack slot into its equip slot; `remove <item or slot>` puts it back, and is refused if the backpack is full. There is one ring slot, so a Promise Ring and a ring of self-reliance cannot be worn together.
+Till needs the hoe in your hands or backpack. Water needs a watering can. Unearth needs the shovel. Chop needs the axe. Breaking rock needs the pickaxe. `wear <item>` moves a ring, boots, clothes, or tool from any backpack slot into its equip slot; `remove <item or slot>` puts it back, and is refused if the backpack is full. There is one ring slot.
 
 Upgrade a hoe, watering can, axe, shovel, or pickaxe at the town forge (stand there, 5 energy, 8 ore of the next tier — one backpack stack). Each tool carries its own tier, so two hoes can be different tiers. You must carry the tool (hands or backpack), and the ore must be in your backpack: the forge never takes ore from the cabin chest (LUM-124, 2026-12-03). With more than one of the same tool, you use and forge the one in your hands, or else your best one in the backpack. The order is copper, then iron, then gold. Use cost becomes 8, then 6, then 4 (unearthing with a shovel: 4, 3, 2; a hills stump 16, 12, 8). Forge tiers do not add extra yield; pickaxe enchants do (see Runestones). Tools bought at the store start basic.
 
@@ -453,12 +452,7 @@ Carving rings (also at the table, see Rings and the moon below) needs Pure Runes
 
 **Pure Runestone Ore.** A runestone rock gives 1 to 3 runestone ore. On a 1 in 10 roll it gives 1 Pure Runestone Ore instead (a perfectly smooth stone with no markings; the stall pays 150G, but rings are what it is for). The pickaxe yield enchant adds to ordinary ore only. The rates are in `rules.json` under `mine.runestone_drop`. The season's runestone floor (floors 6 to 9) always holds exactly one.
 
-**Promise Ring pair.** `carve promise ring` at the Creation Table, on an aurora night, with both players standing on the table tile. It costs 1 Pure Runestone Ore and 40 energy (the carver pays). Each player gets one Promise Ring in their backpack and wears it in the ring slot. The rings remember the day they were forged, shown when you hover over them. They give no stat bonus. Neither player may already own a Promise Ring, and neither may be wearing the ring of self-reliance. There are no vows in the game; those stay between you.
-
-- Sleeping close: the +10 comfort bonus only applies when both players wear Promise Rings from the same forging, and both sleep in the double bed. Anyone who was not carried home also needs more than 10 energy at the end of the day. When rings, double bed and both being on it are all in place and tiredness is the only thing missing, the end-turn line and the Text View say so (for example "too tired to sleep close: <name> has 8 energy, and it takes more than 10").
-- Ringbearer's Call: `call ringbearer` is free and takes you to the other ringbearer, wherever they are (the mine and hills too). Both of you must be wearing your rings. The first charge is ready the day the pair is forged, and each anniversary of that day (every 60 game days) gives each of you a fresh charge. Unused charges do not stack. In the week before the anniversary, `look` mentions it and the forecast marks the day.
-
-**Ring of self-reliance.** `carve ring of self-reliance`, alone at the Creation Table on a new moon night, for 1 Pure Runestone Ore and 40 energy. Wearing it adds a flat 20 to your energy cap (you wake with up to 120, and food and lantern rest fill to 120). It cannot be worn together with a Promise Ring: both rings use the single ring slot, you cannot carve it while wearing a Promise Ring, and a pair cannot be carved while either player wears it. Take it off whenever you like.
+**Ring of self-reliance.** `carve ring of self-reliance`, alone at the Creation Table on a new moon night, for 1 Pure Runestone Ore and 40 energy. Wearing it adds a flat 20 to your energy cap (you wake with up to 120, and food and lantern rest fill to 120). It uses the single ring slot. Take it off whenever you like.
 
 ---
 
@@ -530,7 +524,7 @@ Crafting a meal costs 5 energy.
 
 ## The cabin
 
-The cabin is its own 3×3 room. Enter from the farm cabin tile; you arrive at the door. Leave through the door, or walk to it (free) and step out onto the farm doorstep. Being anywhere inside (or on the farm cabin tile) counts as "in the cabin" for sleep. Sleeping close also needs the double bed, with both of you on that tile.
+The cabin is its own 3×3 room. Enter from the farm cabin tile; you arrive at the door. Leave through the door, or walk to it (free) and step out onto the farm doorstep. Being anywhere inside (or on the farm cabin tile) counts as "in the cabin" for sleep.
 
 ```
       col 1          col 2              col 3
@@ -582,10 +576,10 @@ There are eight skills, each capped at level 10. Overall level is the sum of the
 | Foraging | 3 per pick |
 | Combat | 10 per slime |
 | Fishing | Common fish 5, uncommon 10, rare 20; a cast with no catch 1 |
-| Magic | 50 the first time each player puts on each Promise Ring (a ring is one forging, `forged_<day>`; wearing it again earns nothing; a ring of a later forging earns again). An enchant earns 1 per 2 energy spent: Magic Rod 50 (100 energy), Superior Yield and Nimble and Travel 50, Improved Yield and the axe Yield 25 (50 energy). Each runestone crafted at the Creation Table earns 5 (LUM-127, 2026-12-03). Ring carving earns none. Magic unlocks nothing yet. |
+| Magic | An enchant earns 1 per 2 energy spent: Magic Rod 50 (100 energy), Superior Yield and Nimble and Travel 50, Improved Yield and the axe Yield 25 (50 energy). Each runestone crafted at the Creation Table earns 5 (LUM-127, 2026-12-03). Ring carving earns none. Magic unlocks nothing yet. |
 | Cooking | A dish cooked at the kitchen 5, ingredient soup 2, and 5 more the first time a recipe is discovered by cooking it (LUM-119) |
 
-Saves from before Magic existed were caught up once on load: a Promise Ring already being worn paid its 50, and enchants already in the event log paid 1 XP per 2 energy they cost. A ring still in a backpack pays when it is first worn.
+Saves from before Magic existed were caught up once on load: enchants already in the event log paid 1 XP per 2 energy they cost.
 
 ---
 

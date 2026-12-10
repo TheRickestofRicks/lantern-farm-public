@@ -70,9 +70,8 @@ work, sleep to get it back, and grow, cook, sell and explore together.
   night's sleep: you wake at 100 energy and full HP.
 - Comfort bonuses, each +10 energy the next morning, only for a night in the
   cabin: **fire** (`fuel fireplace` at the fireplace, 1 wood, 5 energy),
-  **fed** (ate at least 10 energy of food that day), **tea** (drink one
-  herbal tea that day), and **sleeping close** (both players wear Promise
-  Rings from the same forging and sleep in the double bed).
+  **fed** (ate at least 10 energy of food that day), and **tea** (drink one
+  herbal tea that day).
 - Ending your turn anywhere else is **passing out**: you wake where you fell
   with **50 energy**, and each night away makes you homesick (-5 a night until
   you sleep in the cabin). A sleeping bag (120G) in your backpack lets you

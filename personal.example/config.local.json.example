@@ -1,0 +1,7 @@
+{
+  "players": [
+    {"id": "player1", "name": "Ada"},
+    {"id": "player2", "name": "Bram"}
+  ],
+  "features": {"promise_rings": true}
+}

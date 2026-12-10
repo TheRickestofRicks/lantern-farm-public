@@ -26,7 +26,12 @@ again any time to change names; your keys are kept. Options:
 `--name1`, `--name2`, `--first 1|2`, `--cli-player 1|2` (which player the
 command line plays as; the other one gets the browser), `--port N`
 (default 8790). `./setup.sh --dev` also makes a `.venv` with the test
-packages from `requirements-dev.txt`.
+packages from `requirements-dev.txt`, and in a git checkout setup installs
+a pre-push privacy check (`--no-hooks` skips it).
+
+To keep your saves and config in one private, gitignored folder, run
+`mkdir personal` before setup. See
+[`docs/PERSONAL_OVERLAY.md`](docs/PERSONAL_OVERLAY.md).
 
 `python3 cli.py new "Farm name"` starts a new farm in its own save slot and
 never overwrites another farm. It also takes `--name1`, `--name2`,
@@ -191,8 +196,7 @@ level 7, 10 runestones). `python3 cli.py fishbook` (or `fish book` in play)
 shows the farm's fish book. Full numbers are in docs/RULES.md (Fishing).
 
 **Magic** is the seventh skill (overall level starts at 0 and caps at 70). It
-earns 50 XP the first time each player puts on each Promise Ring (once per
-ring per player, never daily) and about 1 XP per 2 energy spent on an
+earns about 1 XP per 2 energy spent on an
 enchant (the Magic Rod's 100 energy is 50 XP, the axe Yield's 50 is 25). It
 uses the same XP curve as every other skill and is shown in the web skill
 panel and the Skills line in `look`. It does not unlock anything yet.
@@ -571,7 +575,9 @@ start as a small plant rather than a seed.
 - `onboarding.py` — `cli.py setup` and `cli.py links`
 - `setup.sh` — one-command setup (checks Python, writes your config)
 - `scripts/privacy_scan.py` — checks the tree for private data before publishing
-- `test_chatbot.py`, `test_privacy_scan.py` — tests for the above
+- `scripts/hooks/pre-push`, `scripts/install_hooks.sh` — runs the privacy scan on every pushed commit and blocks the push on a hit (`./setup.sh` installs it; `--no-hooks` skips)
+- `personal.py`, `personal.example/`, `docs/PERSONAL_OVERLAY.md` — the optional, gitignored `personal/` folder for your own saves, config and art overrides
+- `test_chatbot.py`, `test_privacy_scan.py`, `test_personal.py` — tests for the above
 
 Python 3.10+, standard library only to play.
 
