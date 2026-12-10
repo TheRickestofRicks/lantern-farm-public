@@ -13,6 +13,8 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
+from pathlib import Path
 import sys
 import threading
 import time
@@ -292,6 +294,10 @@ PAGE = r"""<!DOCTYPE html>
       align-items: center;
       gap: 0.45rem 0.8rem;
     }
+    .sound-toggle[aria-pressed="false"] { opacity: 0.7; }
+    .sound-volume-wrap { display: inline-flex; align-items: center; gap: 0.5rem; }
+    .sound-volume-wrap input[type="range"] { width: 9rem; max-width: 50vw; accent-color: #e0a458; }
+    #sound-volume-label { min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; }
     .settings-form {
       display: grid;
       gap: 0.8rem;
@@ -1377,6 +1383,7 @@ PAGE = r"""<!DOCTYPE html>
     <h1><span>🏮</span> __TITLE__</h1>
     <div class="header-right">
       <div class="status" id="status">Loading the farm…</div>
+      <button class="btn sound-toggle" id="sound-toggle" type="button" aria-pressed="true" title="Sound effects on this device">&#128266; Sound</button>
       <button class="btn" id="open-settings" type="button">Settings</button>
     </div>
   </header>
@@ -1696,6 +1703,18 @@ PAGE = r"""<!DOCTYPE html>
             <select id="art-pack" aria-label="Art pack"></select>
           </div>
           <p class="settings-help">This only changes how the farm looks on this device.</p>
+        </fieldset>
+        <fieldset id="sound-fieldset">
+          <legend>Sound</legend>
+          <label>
+            <input type="checkbox" id="sound-effects" name="sound-effects" checked>
+            Sound effects
+          </label>
+          <div class="settings-row">
+            <label for="sound-volume">Volume</label>
+            <span class="sound-volume-wrap"><input type="range" id="sound-volume" min="0" max="100" step="5" value="30"> <span id="sound-volume-label">30%</span></span>
+          </div>
+          <p class="settings-help">Quiet, cozy sounds for your own actions on this device (tilling, watering, harvesting, selling and so on). Sounds are on and quiet by default. This only changes this browser, and the speaker button at the top mutes or unmutes too.</p>
         </fieldset>
         <fieldset id="streamer-fieldset">
           <legend>Privacy</legend>
@@ -5538,6 +5557,166 @@ PAGE = r"""<!DOCTYPE html>
       });
     }
 
+    // Sound effects: short cozy sounds for your own successful actions. Everything here is
+    // best-effort: a missing file, a blocked autoplay or a browser without Audio never
+    // affects play. Remembered per browser in localStorage.
+    const SOUND_ON_STORAGE = "lantern-farm-sound";
+    const SOUND_VOLUME_STORAGE = "lantern-farm-sound-volume";
+    const SOUND_DEFAULT_VOLUME = 0.3;
+    const SOUND_FILES = {
+      till: "/static/audio/till.mp3",
+      water: "/static/audio/water.mp3",
+      plant: "/static/audio/plant.mp3",
+      harvest: "/static/audio/harvest.mp3",
+      chop: "/static/audio/chop.mp3",
+      mine: "/static/audio/mine.mp3",
+      cook: "/static/audio/cook.mp3",
+      eat: "/static/audio/eat.mp3",
+      coins: "/static/audio/coins.mp3",
+      sleep: "/static/audio/sleep.mp3"
+    };
+    // First word of the command -> sound. Anything not listed is silent.
+    const SOUND_VERBS = {
+      till: "till", unearth: "till", dig: "till",
+      water: "water",
+      plant: "plant", fertilize: "plant",
+      harvest: "harvest", pluck: "harvest", forage: "harvest",
+      chop: "chop",
+      mine: "mine",
+      cook: "cook",
+      eat: "eat", drink: "eat",
+      sell: "coins", buy: "coins",
+      end: "sleep", pass: "sleep", sleep: "sleep", rest: "sleep"
+    };
+    let soundOn = true;
+    let soundVolume = SOUND_DEFAULT_VOLUME;
+    const soundCache = {};
+    const soundBroken = {};
+
+    function loadSoundSettings() {
+      try {
+        soundOn = localStorage.getItem(SOUND_ON_STORAGE) !== "0";
+      } catch (err) { soundOn = true; }
+      try {
+        const raw = localStorage.getItem(SOUND_VOLUME_STORAGE);
+        const v = raw === null ? NaN : Number(raw);
+        soundVolume = (isFinite(v) && v >= 0 && v <= 1) ? v : SOUND_DEFAULT_VOLUME;
+      } catch (err) { soundVolume = SOUND_DEFAULT_VOLUME; }
+    }
+
+    function syncSoundControls() {
+      const toggle = $("sound-toggle");
+      if (toggle) {
+        toggle.setAttribute("aria-pressed", soundOn ? "true" : "false");
+        toggle.innerHTML = soundOn ? "&#128266; Sound" : "&#128263; Muted";
+        toggle.title = soundOn ? "Mute sound effects on this device" : "Turn sound effects on for this device";
+      }
+      const box = $("sound-effects");
+      if (box) box.checked = soundOn;
+      const slider = $("sound-volume");
+      if (slider) slider.value = String(Math.round(soundVolume * 100));
+      const label = $("sound-volume-label");
+      if (label) label.textContent = Math.round(soundVolume * 100) + "%";
+    }
+
+    function setSoundOn(on) {
+      soundOn = !!on;
+      try { localStorage.setItem(SOUND_ON_STORAGE, soundOn ? "1" : "0"); } catch (err) {}
+      syncSoundControls();
+    }
+
+    function setSoundVolume(v) {
+      const n = Number(v);
+      if (!isFinite(n)) return;
+      soundVolume = Math.max(0, Math.min(1, n));
+      try { localStorage.setItem(SOUND_VOLUME_STORAGE, String(soundVolume)); } catch (err) {}
+      syncSoundControls();
+    }
+
+    function initSoundControls() {
+      loadSoundSettings();
+      syncSoundControls();
+      const toggle = $("sound-toggle");
+      if (toggle) toggle.addEventListener("click", function () {
+        setSoundOn(!soundOn);
+        if (soundOn) playSound("coins");  // a small preview so you hear the level
+      });
+      const box = $("sound-effects");
+      if (box) box.addEventListener("change", function () { setSoundOn(box.checked); });
+      const slider = $("sound-volume");
+      if (slider) slider.addEventListener("input", function () {
+        setSoundVolume(Number(slider.value) / 100);
+      });
+      if (slider) slider.addEventListener("change", function () {
+        if (soundOn) playSound("coins");
+      });
+    }
+
+    function playSound(name) {
+      try {
+        if (!soundOn || soundVolume <= 0) return false;
+        const src = SOUND_FILES[name];
+        if (!src || soundBroken[name]) return false;
+        if (typeof window.Audio !== "function") return false;
+        let base = soundCache[name];
+        if (!base) {
+          base = new window.Audio(src);
+          base.preload = "auto";
+          base.addEventListener("error", function () { soundBroken[name] = true; });
+          soundCache[name] = base;
+        }
+        const node = base.cloneNode(true);
+        node.volume = soundVolume;
+        const started = node.play();
+        if (started && typeof started.catch === "function") started.catch(function () {});
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function soundForCommand(command) {
+      const verb = String(command || "").trim().toLowerCase().split(/\s+/)[0] || "";
+      return SOUND_VERBS[verb] || null;
+    }
+
+    function skillLevels(data) {
+      const out = {};
+      try {
+        const skills = (((data || {}).inventory || {}).xp || {}).skills || {};
+        Object.keys(skills).forEach(function (k) {
+          out[k] = Number((skills[k] || {}).level) || 0;
+        });
+      } catch (err) {}
+      return out;
+    }
+
+    function progressHappened(before, after) {
+      try {
+        if (!before || !after) return false;
+        const b = (before.discovered_recipes || []).length;
+        const a = (after.discovered_recipes || []).length;
+        if (a > b) return true;
+        const bl = skillLevels(before);
+        const al = skillLevels(after);
+        return Object.keys(al).some(function (k) { return al[k] > (bl[k] || 0); });
+      } catch (err) {
+        return false;
+      }
+    }
+
+    // Called only after your own action came back ok. Polls (the partner's moves) stay silent.
+    function playActionSounds(command, before, after) {
+      try {
+        const name = soundForCommand(command);
+        if (name) playSound(name);
+        if (progressHappened(before, after)) {
+          if (name) setTimeout(function () { playSound("sleep"); }, 450);
+          else playSound("sleep");
+        }
+      } catch (err) {}
+    }
+
     function showToast(msg, ok) {
       const el = $("toast");
       el.textContent = msg || "";
@@ -5558,7 +5737,9 @@ PAGE = r"""<!DOCTYPE html>
         }
         const data = await res.json();
         lastSig = JSON.stringify(data.state);
+        const beforeAction = lastData;
         if (data.ok) {
+          playActionSounds(command, beforeAction, data);
           plantPick = null;
           endConfirm = false;
           const doneCmd = String(command || "").toLowerCase();
@@ -7159,6 +7340,7 @@ PAGE = r"""<!DOCTYPE html>
     });
     initArtPackControl();
     initStreamerControl();
+    initSoundControls();
     initLogExport();
     initChatbotTurn();
     restoreRecentNotesOpen();
@@ -7944,6 +8126,27 @@ def run_autopass_if_due(path=None, notify: bool = True):
     return applied, msg
 
 
+AUDIO_ROOT = Path(__file__).resolve().parent / "static" / "audio"
+AUDIO_NAME_RE = re.compile(r"^[a-z0-9_-]+\.mp3$")
+
+
+def safe_audio_file(url_path: str):
+    """Resolve a ``/static/audio/<name>.mp3`` URL to a sound file, or None.
+
+    Only plain lowercase names directly inside static/audio/ are served.
+    """
+    prefix = "/static/audio/"
+    if not (url_path or "").startswith(prefix):
+        return None
+    name = url_path[len(prefix):]
+    if not AUDIO_NAME_RE.match(name):
+        return None
+    candidate = AUDIO_ROOT / name
+    if not candidate.is_file():
+        return None
+    return candidate
+
+
 class FarmHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args) -> None:
         # Never log query strings or headers: they may contain a player token.
@@ -8092,6 +8295,18 @@ class FarmHandler(BaseHTTPRequestHandler):
                 self._send(404, "not found\n", "text/plain; charset=utf-8")
                 return
             self._send(200, body, content_type_for(found), cache=True)
+            return
+        if path.startswith("/static/audio/"):
+            found = safe_audio_file(path)
+            if found is None:
+                self._send(404, "not found\n", "text/plain; charset=utf-8")
+                return
+            try:
+                body = found.read_bytes()
+            except OSError:
+                self._send(404, "not found\n", "text/plain; charset=utf-8")
+                return
+            self._send(200, body, "audio/mpeg", cache=True)
             return
         self._send(404, "not found\n", "text/plain; charset=utf-8")
 

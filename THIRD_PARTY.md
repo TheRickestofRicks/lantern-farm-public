@@ -33,6 +33,11 @@ scripts in `static/classic/sources/`) was made by the authors, Rick and Lumen,
 with help from image-generation tools. It is covered by
 [LICENSE.md](LICENSE.md). No outside asset packs are included.
 
+## Sound
+
+The sound effects in `static/audio/` were made by the authors, Rick and Lumen,
+with ElevenLabs (sound effects). They are covered by [LICENSE.md](LICENSE.md).
+
 ## Fonts
 
 No font files are included. The web page asks the browser for fonts already

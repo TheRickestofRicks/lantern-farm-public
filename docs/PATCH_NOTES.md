@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+- **Sound effects in the web page.** Ten short, cozy sounds (till, water, plant, harvest, chop, mine, cook, eat, coins, end of turn) play after your own successful actions in the browser. A new recipe discovery or a skill level-up adds the lantern chime. Polls (your partner's moves) stay silent, and so do failed actions. Sounds are on and quiet by default (30%); the speaker button at the top and Settings > Sound mute or unmute, and Settings > Sound has a volume slider. Both are remembered in this browser. If a sound can't load or play, nothing happens and play carries on. The sounds are in `static/audio/` (about 95 KB in all) and are served from `/static/audio/`. The sounds were made with ElevenLabs.
+
 - **Re-tilling after uprooting.** Pulling up a one-time crop, clearing a withered plant, or taking a frost-bitten whole plant leaves plain, untilled soil that needs the hoe again before replanting (unearthing already did). Crops that keep fruiting keep their tilled plot. The harvest message says so.
 - **Clearer hints.**
   - The end-turn preview (the end-turn button, the web toast and the status line) now warns when you would miss sleeping close even though you have the rings and a double bed, e.g. "you'd miss sleeping close (+10): Rick isn't on the double bed". The too-tired warning is unchanged, and the rule is in the help text.

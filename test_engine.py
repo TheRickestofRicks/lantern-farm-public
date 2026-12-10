@@ -21969,5 +21969,77 @@ class SweepRetillAfterUprooting(unittest.TestCase):
         self.assertTrue(self.state["tiles"][0][0]["crop"])
 
 
+class SoundEffectsWeb(unittest.TestCase):
+    """Short sound effects in the web UI: files served safely, quiet by default, remembered mute."""
+
+    def test_audio_files_exist_and_are_small(self):
+        import web
+        names = ["till", "water", "plant", "harvest", "chop", "mine", "cook", "eat", "coins", "sleep"]
+        for name in names:
+            path = web.AUDIO_ROOT / f"{name}.mp3"
+            self.assertTrue(path.is_file(), name)
+            self.assertLess(path.stat().st_size, 64 * 1024, name)
+            self.assertIsNotNone(web.safe_audio_file(f"/static/audio/{name}.mp3"), name)
+
+    def test_audio_route_rejects_traversal_and_other_types(self):
+        import web
+        for bad in [
+            "/static/audio/../web.py",
+            "/static/audio/../../state.json",
+            "/static/audio/",
+            "/static/audio/till.wav",
+            "/static/audio/Till.mp3",
+            "/static/audio/sub/till.mp3",
+            "/static/audio/missing.mp3",
+        ]:
+            self.assertIsNone(web.safe_audio_file(bad), bad)
+
+    def test_page_has_sound_controls_and_hooks(self):
+        import web
+        html = web.render_page()
+        self.assertIn('id="sound-toggle"', html)
+        self.assertIn('id="sound-effects"', html)
+        self.assertIn('id="sound-volume"', html)
+        self.assertIn("playActionSounds(command, beforeAction, data);", html)
+        self.assertIn('"/static/audio/till.mp3"', html)
+
+    def test_jsdom_sound_effects_behaviour(self):
+        import web
+        crops = load_crops()
+        rules = load_rules()
+        state = fresh_state(crops, weather_seed=1, rules=rules)
+        state["current_player"] = P1
+        payload = web.api_payload(state, crops, player=P1)
+        html = web.render_page(viewer=P1)
+        data = _node_json(self, "sound-ui.test.js", [payload, html], "lantern-sound-")
+        self.assertEqual(data["defaultToggle"], "true")
+        self.assertTrue(data["defaultBox"])
+        self.assertEqual(data["defaultSlider"], "30")
+        m = data["mapping"]
+        expected = {
+            "till": "till", "water": "water", "plant strawberry": "plant", "harvest": "harvest",
+            "pluck": "harvest", "forage": "harvest", "chop": "chop", "mine": "mine",
+            "cook soup": "cook", "eat bread": "eat", "sell 1": "coins", "buy seeds": "coins",
+            "end turn": "sleep", "pass turn": "sleep", "rest": "sleep", "unearth": "till",
+            "dig worms": "till", "move 1 1": None, "look": None, "fish": None,
+        }
+        for cmd, sound in expected.items():
+            self.assertEqual(m.get(cmd), sound, cmd)
+        self.assertEqual(data["tillPlayed"], ["till"])
+        self.assertAlmostEqual(data["tillVolume"], 0.3)
+        self.assertEqual(data["failedPlayed"], [])
+        self.assertEqual(data["progressPlayed"], ["sleep", "sleep"])
+        self.assertEqual(data["mutedStored"], "0")
+        self.assertEqual(data["mutedToggle"], "false")
+        self.assertFalse(data["mutedBox"])
+        self.assertEqual(data["mutedPlayed"], [])
+        self.assertEqual(data["unmutedStored"], "1")
+        self.assertEqual(data["volumeStored"], "0.6")
+        self.assertEqual(data["volumeLabel"], "60%")
+        self.assertEqual(data["reloadToggle"], "false")
+        self.assertEqual(data["reloadSlider"], "60")
+        self.assertFalse(data["brokenThrew"])
+
+
 if __name__ == "__main__":
     unittest.main()
