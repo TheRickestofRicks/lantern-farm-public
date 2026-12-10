@@ -70,7 +70,7 @@ Actions:
   take <item> [count]     (chest to backpack, at the cabin; count or all)
   drop <item> [count]     (backpack to chest, at the cabin; count or all)
   craft <recipe>          (at the cabin; only recipes you can cook are listed)
-  recipes                 (the recipe book of discovered recipes)
+  recipes [name]          (the recipe book of discovered recipes, from anywhere; a name filters it)
   fish                    (at the hills pond, with a rod; uses your leftmost bait)
   dig worms               (on a farm plot, with a shovel; not in winter)
   fishbook                (the farm's fish book; also `fish book`)
@@ -446,7 +446,7 @@ def main(argv: list[str] | None = None) -> int:
     if cmd in {"recipes", "recipe"}:
         from engine import format_recipe_book, load_rules
         with session(write=True) as (state, crops):
-            sys.stdout.write(format_recipe_book(state, crops, load_rules(), player=player))
+            sys.stdout.write(format_recipe_book(state, crops, load_rules(), player=player, query=" ".join(args[1:])))
         return 0
     if cmd == "fishbook" or (cmd == "fish" and [a.lower() for a in args[1:2]] == ["book"]):
         from fishing import format_fish_book

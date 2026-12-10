@@ -81,7 +81,6 @@ FORAGE_INFO = {
         "name": "wild mushroom",
         "name_plural": "wild mushrooms",
         "sell_price": 8,
-        "eat_energy": 12,
         "seasons": ("autumn",),
     },
     "oyster_mushroom": {

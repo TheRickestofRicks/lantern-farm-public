@@ -107,16 +107,19 @@ def _inventory_line(state: dict, crops: dict | None = None) -> str:
 
 
 def _pack_line(state: dict, crops: dict | None, viewer: str | None) -> str:
-    from inventory import pack_of, item_name, stack_enchant
+    from inventory import pack_of, item_name, stack_enchant, inedible_until_cooked, INEDIBLE_NOTE
     if not viewer:
         return "  (no player)"
     parts = []
     for slot in pack_of(state, viewer):
         if slot and slot.get("item"):
-            parts.append(item_name(
+            text = item_name(
                 slot["item"], int(slot.get("count") or 0), crops, state=state,
                 tier=slot.get("tier") or "basic", enchant=stack_enchant(slot),
-            ))
+            )
+            if inedible_until_cooked(slot["item"], crops):
+                text += f" ({INEDIBLE_NOTE})"
+            parts.append(text)
     empty = 4 - len(parts)
     if not parts:
         return "  (empty, 4 slots)"
@@ -147,17 +150,20 @@ def _chest_heading(state: dict) -> str:
 
 
 def _chest_line(state: dict, crops: dict | None) -> str:
-    from inventory import chest_of, item_name, stack_enchant
+    from inventory import chest_of, item_name, stack_enchant, inedible_until_cooked, INEDIBLE_NOTE
     from chest import chest_is_built, chest_display_name, chest_slot_count, filled_count
     if not chest_is_built(state):
         return "  (no chest yet — stand at row 1 col 2 in the cabin and `build chest` for 8 wood)"
     parts = []
     for slot in chest_of(state):
         if slot and slot.get("item"):
-            parts.append(item_name(
+            text = item_name(
                 slot["item"], int(slot.get("count") or 0), crops, state=state,
                 tier=slot.get("tier") or "basic", enchant=stack_enchant(slot),
-            ))
+            )
+            if inedible_until_cooked(slot["item"], crops):
+                text += f" ({INEDIBLE_NOTE})"
+            parts.append(text)
     filled = filled_count(chest_of(state))
     size = chest_slot_count(state)
     extra = f"  · {filled}/{size} slots"
@@ -872,6 +878,7 @@ def describe_state(
         "or `sell now` for 50 energy. The stall buys every foraged good: wild onion 8G, wild berry 10G, wild mushroom 8G, oyster mushroom 6G, chestnut 8G, pasque flower 15G, and dandelion 1G. `craft` is still at the cabin kitchen, and "
         "`forge` is at the town forge: carry a hoe, watering can, axe, shovel, or pickaxe there "
         "and that one tool is upgraded (each tool keeps its own tier) for 8 ore of the next tier, paying the ore from your backpack only, never from the chest. "
+        "Sleeping close (+10 energy next morning) needs both Promise Rings worn, a double bed, both of you on the bed tile when the day turns, and more than 10 energy each (a carried partner is exempt). The end-turn preview and the look text warn when you would miss it and say why. "
         "Eat from the backpack with `eat <item>` (free, up to 3 meals a day; the look line shows Meals eaten today: n/3). "
         "Food gives fast energy, slow energy, or both, and a few sugary foods bring a crash. Fast energy refills your energy at once. Slow energy is banked in a second, softer bar (up to 50, shown as slow n/50) and trickles into your energy as you work: 1 point for every 2 energy you spend, walking included (Travel boots too, since walking still costs energy). "
         "Fast and slow energy both stop at your base cap, 100 energy (120 with a Ring of Self-Reliance, less any sleep debt); they never fill up into a morning comfort bonus, and eating cannot raise you past that cap. "

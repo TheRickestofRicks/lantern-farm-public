@@ -1813,6 +1813,7 @@ PAGE = r"""<!DOCTYPE html>
     let PLAYER = (new URLSearchParams(location.search).get("player") || DEFAULT_PLAYER).toLowerCase();
     function displayName(id) { return PLAYER_NAMES[id] || cap(id); }
     let selected = null;
+    let lastViewKey = null; /* area (and mine floor) of the last drawn view, to clear the cursor on a change */
     let lastSig = "";
     let lastBanner = null;
     let lastData = null;
@@ -3316,6 +3317,11 @@ PAGE = r"""<!DOCTYPE html>
     }
     function render(data) {
       lastData = data;
+      // The tile cursor belongs to one map; when the view changes area (cabin to farm, a new
+      // mine floor) clear it so it falls back to your own tile.
+      const viewKey = currentArea(data) + ":" + ((data && data.view_floor) || "");
+      if (lastViewKey !== null && lastViewKey !== viewKey) selected = null;
+      lastViewKey = viewKey;
       applyNoteMax(data);
       if (data && data.viewer) PLAYER = data.viewer;
       if (!settingsOpen) fillSettingsForm(data);
@@ -3740,6 +3746,14 @@ PAGE = r"""<!DOCTYPE html>
     function stockKey(kind) {
       return kind + "_" + stockOf(kind);
     }
+    function packCounts(data) {
+      const counts = {};
+      ((data && data.pack) || []).forEach(function (slot) {
+        if (slot && slot.item) counts[slot.item] = (counts[slot.item] || 0) + (slot.count || 1);
+      });
+      return counts;
+    }
+
     function treeSeedKinds(inv, data) {
       const order = (data && data.tree_seeds && data.tree_seeds.length)
         ? data.tree_seeds
@@ -5151,6 +5165,9 @@ PAGE = r"""<!DOCTYPE html>
           addBtn(eatLabel, eatCmd, !blockedWhy, eatTip);
         }
       }
+      if (!energy && named.inedible_raw) {
+        addBtn("Inedible until cooked", "", false, "Cook it at the kitchen first.");
+      }
       if (slot.item === "herbal_tea") {
         const me = (opts.data && opts.data.players && opts.data.players[PLAYER]) || {};
         const drank = !!me.herbal_tea;
@@ -5248,7 +5265,8 @@ PAGE = r"""<!DOCTYPE html>
       const panel = $("recipe-book");
       const el = $("recipe-book-body");
       if (!el) return;
-      const show = false; // the kitchen popup replaces the sidebar recipe book.
+      // The kitchen popup replaces the book at the kitchen; anywhere else the book is a lookup.
+      const show = !data.at_kitchen;
       if (panel) {
         panel.hidden = !show;
         if (!show) panel.open = false;
@@ -5268,7 +5286,7 @@ PAGE = r"""<!DOCTYPE html>
           load.addEventListener("click", function () { actCmd("fuel stove"); });
           el.appendChild(load);
         }
-      } else if (data.at_chest && !data.at_kitchen) {
+      } else if (!data.at_kitchen) {
         const hint = document.createElement("p");
         hint.className = "shop-empty";
         hint.textContent = "Walk to the kitchen inside the cabin to cook.";
@@ -5952,12 +5970,16 @@ PAGE = r"""<!DOCTYPE html>
         farmActionToast("plant", lastData);
         return;
       }
-      const inv = (lastData && lastData.state && lastData.state.inventory) || {};
+      // Only seeds in the backpack can be planted; state.inventory also counts the cabin chest.
+      const inv = packCounts(lastData);
+      const allInv = (lastData && lastData.state && lastData.state.inventory) || {};
       const kinds = area === "hills" ? treeSeedKinds(inv, lastData) : seedKinds(inv);
       if (!kinds.length) {
         plantPick = null;
         render(lastData);
-        showToast(area === "hills" ? "No tree seeds in the backpack." : "No seeds in the backpack.", false);
+        const inChest = (area === "hills" ? treeSeedKinds(allInv, lastData) : seedKinds(allInv)).length > 0;
+        const what = area === "hills" ? "tree seeds" : "seeds";
+        showToast("No " + what + " in the backpack." + (inChest ? " Some are in the chest, so take them first." : ""), false);
         return;
       }
       if (kinds.length === 1) {
@@ -7241,7 +7263,7 @@ def _item_name_catalog(crops: dict, rules: dict | None = None, state: dict | Non
     """Human names (with spaces) for every known item, used by the web UI."""
     from inventory import FERTILIZERS, TOOLS, EQUIPMENT, recipes, item_name
     from engine import stock_key
-    from inventory import STAPLES, MATERIALS, FORAGE_ITEMS, item_eat_energy, item_sell_price, HERBICIDES
+    from inventory import STAPLES, MATERIALS, FORAGE_ITEMS, item_eat_energy, item_sell_price, HERBICIDES, inedible_until_cooked
     from sprinklers import SPRINKLERS
     from gear import CLOTHES, BOOTS
     keys = list(TOOLS) + list(EQUIPMENT) + list(CLOTHES) + list(BOOTS) + list(FERTILIZERS) + list(HERBICIDES) + list(SPRINKLERS) + list(STAPLES) + list(MATERIALS) + list(FORAGE_ITEMS) + list(recipes(rules))
@@ -7262,6 +7284,8 @@ def _item_name_catalog(crops: dict, rules: dict | None = None, state: dict | Non
             fast, slow, crash = item_satiety(key, crops, rules) or (int(energy), 0, 0)
             entry["eat_energy"] = int(energy)
             entry["eat_fast"], entry["eat_slow"], entry["eat_crash"] = int(fast), int(slow), int(crash)
+        elif inedible_until_cooked(key, crops, rules):
+            entry["inedible_raw"] = True
         sell = item_sell_price(key, crops, rules)
         if sell:
             entry["sell_price"] = int(sell)

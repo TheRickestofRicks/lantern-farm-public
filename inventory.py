@@ -1601,6 +1601,29 @@ def item_satiety(item: str, crops: dict | None = None, rules: dict | None = None
     return fast or 0, slow or 0, crash
 
 
+def inedible_until_cooked(item: str, crops: dict | None = None, rules: dict | None = None) -> bool:
+    """True for a raw ingredient that cannot be eaten as it is and only a recipe makes edible.
+
+    Wild and oyster mushrooms and rhubarb are the cases today. Seeds,
+    staples such as sugar, recipe groups ("any berry") and fish (which have their
+    own raw-fish note) are never labelled.
+    """
+    item = str(item or "")
+    if not item or item.endswith(("_seed", "_seedling", "_crown", "_crowns")) or item.startswith(("any_", "fish_")):
+        return False
+    if item in STAPLES or item in FISH_GROUPS or item_satiety(item, crops, rules) is not None:
+        return False
+    if item in SOUP_MUSHROOM_ITEMS:
+        return True
+    for rec in recipes(rules).values():
+        if any(name == item for name, _n in recipe_ingredients(rec)):
+            return True
+    return False
+
+
+INEDIBLE_NOTE = "inedible until cooked"
+
+
 def item_eat_energy(item: str, crops: dict | None = None, rules: dict | None = None) -> int | None:
     """Total food energy (fast + slow) of an edible item, or None if it cannot be eaten.
 

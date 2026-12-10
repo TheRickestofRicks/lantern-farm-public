@@ -1491,7 +1491,7 @@ def describe_mine_tile(state: dict, floor: int, row: int, col: int, rules: dict 
     if tile.get("exit"):
         bits.append("the shaft back up" if floor > 1 else "the way out of the mine")
     if tile.get("lantern"):
-        bits.append("a lantern you can rest by")
+        bits.append(f"a lantern you can rest by (up to +{rest_energy_amount(rules)} energy, once a day)")
     if tile.get("elevator"):
         bits.append(elevator_tile_phrase(tile, floor, rules))
     slime = slime_at(state, floor, row, col, rules)

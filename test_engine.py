@@ -4757,7 +4757,7 @@ class SaveSlots(unittest.TestCase):
         # Tests redirect the archive path; honor that.
         self.assertEqual(journal_archive_path(), engine.JOURNAL_ARCHIVE_PATH)
         # When the path is the engine default, use the slot file.
-        engine.JOURNAL_ARCHIVE_PATH = engine.ROOT / "local" / "journal-archive.json"
+        engine.JOURNAL_ARCHIVE_PATH = engine.DATA_DIR / "local" / "journal-archive.json"
         self.assertEqual(journal_archive_path(), saves.slot_journal_path(saves.FIRST_FARM_ID))
 
     def test_reset_state_writes_the_legacy_path_not_the_active_slot(self):
@@ -9569,7 +9569,8 @@ class CabinInterior(unittest.TestCase):
         ensure_test_double_bed(self.state)
         inside(self.state, P1, "floor")
         inside(self.state, P2, "bed")
-        self.assertNotIn("sleeping close", sleep_outlook(self.state, P1, self.rules))
+        self.assertNotIn("sleeping close tonight", sleep_outlook(self.state, P1, self.rules))
+        self.assertIn("you'd miss sleeping close", sleep_outlook(self.state, P1, self.rules))
         inside(self.state, P1, "bed")
         self.assertIn("sleeping close tonight", sleep_outlook(self.state, P1, self.rules))
         ok, _ = do_action(self.state, self.crops, "end turn", player=P1, rules=self.rules)
@@ -9973,8 +9974,10 @@ class FrostAndWitheredDisplay(unittest.TestCase):
             self.assertGreaterEqual(int(state["inventory"].get(kind) or 0), before + 1)
             cleared = get_tile(state, 1, col)
             self.assertIsNone(cleared["crop"])
-            self.assertTrue(cleared.get("tilled"))
-            self.assertEqual(int(cleared.get("untilled_in") or 0), 5)
+            # Pulled up whole: plain soil again, so it needs the hoe.
+            self.assertFalse(cleared.get("tilled"))
+            self.assertNotIn("untilled_in", cleared)
+            self.assertIn("needs the hoe", msg)
 
     def test_frost_bitten_regrowing_harvest_still_leaves_a_withered_plant(self):
         """Regrowing crops are unaffected: one frost-bitten harvest, then a withered plant."""
@@ -21692,6 +21695,278 @@ class GreenhousePlots(unittest.TestCase):
         self.assertNotIn("greenhouse", saved["tiles"][0][0])
         old = fresh_state(self.crops, weather_seed=3, rules=self.rules)
         self.assertFalse(any(t.get("greenhouse") for _r, _c, t in engine.iter_tiles(old)))
+
+
+def _node_json(test, runner_name, args, tmp_prefix):
+    """Run a jsdom test script (tests/<runner_name>) and return its JSON output."""
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        test.skipTest("node is not installed")
+    runner = Path(__file__).resolve().parent / "tests" / runner_name
+    test.assertTrue(runner.is_file(), str(runner))
+    with tempfile.TemporaryDirectory(prefix=tmp_prefix) as tmp:
+        tmp = Path(tmp)
+        paths = []
+        for i, blob in enumerate(args):
+            path = tmp / f"in{i}"
+            path.write_text(blob if isinstance(blob, str) else json.dumps(blob), encoding="utf-8")
+            paths.append(str(path))
+        env = dict(os.environ)
+        env["NODE_PATH"] = str(Path(tempfile.gettempdir()) / "lantern-farm-jsdom" / "node_modules")
+        proc = subprocess.run([node, str(runner), *paths], cwd=tmp, capture_output=True, text=True, env=env, timeout=30)
+        test.assertEqual(proc.returncode, 0, proc.stdout + "\n" + proc.stderr)
+        return json.loads(proc.stdout.strip().splitlines()[-1])
+
+
+class PlantPickerOnlyOffersBackpackSeeds(HillsPlantHotkeyWeb):
+    """The P picker used the chest-inclusive totals; chest seeds can't be planted until taken."""
+
+    def test_seeds_only_in_the_chest_are_not_offered(self):
+        from inventory import add_to_chest, sync_inventory_view
+        state, crops, rules = self._hills_state()
+        ensure_test_chest(state, rules)
+        add_to_chest(state, "acorn", 2, rules)
+        sync_inventory_view(state, rules)
+        data, _payload = self._run(state, crops)
+        self.assertEqual(data.get("commands"), [])
+        self.assertIn("chest", (data.get("afterFirst", {}).get("toast") or "").lower())
+
+    def test_pack_seeds_still_plant_when_the_chest_holds_others(self):
+        from inventory import add_to_chest, sync_inventory_view
+        state, crops, rules = self._hills_state("acorn")
+        ensure_test_chest(state, rules)
+        add_to_chest(state, "chestnut", 2, rules)
+        sync_inventory_view(state, rules)
+        data, _payload = self._run(state, crops)
+        self.assertEqual(data.get("commands"), ["plant acorn"])
+
+
+class TileCursorFollowsAreaChange(unittest.TestCase):
+    def test_cursor_clears_when_the_view_changes_area(self):
+        import web
+        from hills import AREA_CABIN
+        crops = load_crops()
+        rules = load_rules()
+        state = fresh_state(crops, weather_seed=1, rules=rules)
+        state["current_player"] = P1
+        farm = web.api_payload(state, crops, player=P1)
+        inside(state, P1, "door")
+        cabin = web.api_payload(state, crops, player=P1)
+        self.assertNotEqual(farm.get("view_area"), cabin.get("view_area"))
+        html = web.render_page(viewer=P1)
+        data = _node_json(self, "cursor-area-change.test.js", [farm, html, cabin], "lantern-cursor-")
+        self.assertIsNotNone(data["before"])
+        self.assertEqual(data["selectedClassBefore"], 1)
+        self.assertIsNone(data["after"])
+        self.assertEqual(data["selectedClassAfter"], 0)
+
+
+class SweepFoodAndMineText(unittest.TestCase):
+    def setUp(self):
+        self.crops = load_crops()
+        self.rules = load_rules()
+        self.state = fresh_state(self.crops, weather_seed=1, rules=self.rules)
+        self.state["current_player"] = P1
+
+    def test_mine_lantern_tile_text_and_action_name_the_gain(self):
+        from hills import set_player_place, AREA_MINE
+        from mine import iter_mine_tiles, get_floor, describe_mine_tile, rest_energy_amount
+        get_floor(self.state, 5, self.rules)
+        r, c = next((r, c) for r, c, t in iter_mine_tiles(self.state, 5, self.rules) if t.get("lantern"))
+        gain = rest_energy_amount(self.rules)
+        text = describe_mine_tile(self.state, 5, r, c, self.rules)
+        self.assertIn(f"A lantern you can rest by (up to +{gain} energy, once a day)", text)
+        self.assertEqual(
+            format_legal_action("rest", self.state, self.crops, P1, self.rules),
+            f"rest (up to +{gain} energy, once a day)",
+        )
+
+    def test_buttered_kabocha_gives_more_than_plain_kabocha_soup(self):
+        from inventory import item_eat_energy
+        butter = item_eat_energy("buttered_kabocha", self.crops, self.rules)
+        soup = item_eat_energy("kabocha_soup", self.crops, self.rules)
+        cream = item_eat_energy("kabocha_cream_soup", self.crops, self.rules)
+        self.assertGreater(butter, soup)
+        self.assertLess(butter, cream)
+
+    def test_wild_mushroom_is_cook_only_everywhere(self):
+        from hills import FORAGE_INFO
+        from inventory import item_eat_energy, inedible_until_cooked, recipes, recipe_ingredients, add_to_pack
+        self.assertNotIn("eat_energy", FORAGE_INFO["wild_mushroom"])
+        self.assertIsNone(item_eat_energy("wild_mushroom", self.crops, self.rules))
+        self.assertTrue(inedible_until_cooked("wild_mushroom", self.crops, self.rules))
+        # The one recipe that uses it is mushroom soup.
+        users = [k for k, rec in recipes(self.rules).items() if any(i == "wild_mushroom" for i, _n in recipe_ingredients(rec))]
+        self.assertEqual(users, ["mushroom_soup"])
+        add_to_pack(self.state, P1, "wild_mushroom", 1, self.rules)
+        ok, msg = do_action(self.state, self.crops, "eat wild mushroom", player=P1, rules=self.rules)
+        self.assertFalse(ok)
+        self.assertIn("inedible until cooked", msg)
+        self.assertIn("mushroom soup", msg)
+        self.assertNotIn("eat wild_mushroom", legal_actions(self.state, self.crops, P1, self.rules))
+
+    def test_raw_ingredients_that_cannot_be_eaten_are_labelled(self):
+        from describe import describe_state
+        from inventory import inedible_until_cooked, add_to_pack, add_to_chest, sync_inventory_view
+        for item in ("wild_mushroom", "oyster_mushroom", "rhubarb"):
+            self.assertTrue(inedible_until_cooked(item, self.crops, self.rules), item)
+        for item in ("carrot", "kabocha", "sugar", "strawberry_seed", "kabocha_soup", "any_berry", "fish_small"):
+            self.assertFalse(inedible_until_cooked(item, self.crops, self.rules), item)
+        add_to_pack(self.state, P1, "oyster_mushroom", 2, self.rules)
+        add_to_pack(self.state, P1, "carrot", 1, self.rules)
+        sync_inventory_view(self.state, self.rules)
+        look = describe_state(self.state, self.crops, viewer=P1)
+        self.assertIn("oyster mushrooms (inedible until cooked)", look)
+        self.assertNotIn("carrot (inedible", look)
+
+    def test_web_item_catalog_flags_inedible_raw_items(self):
+        import web
+        catalog = web._item_name_catalog(self.crops, self.rules, self.state)
+        self.assertTrue(catalog["wild_mushroom"].get("inedible_raw"))
+        self.assertTrue(catalog["oyster_mushroom"].get("inedible_raw"))
+        self.assertNotIn("inedible_raw", catalog["carrot"])
+        self.assertNotIn("eat_energy", catalog["wild_mushroom"])
+
+
+class SweepSleepCloseWarning(unittest.TestCase):
+    def setUp(self):
+        self.crops = load_crops()
+        self.rules = load_rules()
+        self.state = fresh_state(self.crops, weather_seed=1, rules=self.rules)
+        self.state["current_player"] = P1
+        ensure_test_double_bed(self.state)
+        inside(self.state, P1, "bed")
+        inside(self.state, P2, "bed")
+        self.state["players"][P1]["energy"] = 40
+        self.state["players"][P2]["energy"] = 40
+
+    def test_warns_when_the_partner_is_off_the_bed(self):
+        wear_promise_rings(self.state)
+        inside(self.state, P2, "kitchen")
+        why = f"you'd miss sleeping close (+10): {N2} isn't on the double bed"
+        self.assertEqual(
+            sleep_outlook(self.state, P1, self.rules),
+            f"You'll sleep in the cabin — 100 energy tomorrow, {why}",
+        )
+        self.assertIn(why, format_legal_action("end turn", self.state, self.crops, P1, self.rules))
+
+    def test_no_warning_without_rings_or_with_a_single_bed_or_when_both_are_on_the_bed(self):
+        inside(self.state, P2, "kitchen")
+        self.assertNotIn("sleeping close", sleep_outlook(self.state, P1, self.rules))
+        wear_promise_rings(self.state)
+        inside(self.state, P2, "bed")
+        self.assertIn("sleeping close tonight", sleep_outlook(self.state, P1, self.rules))
+        self.assertNotIn("miss", sleep_outlook(self.state, P1, self.rules))
+
+
+class SweepRecipeLookup(unittest.TestCase):
+    def setUp(self):
+        self.crops = load_crops()
+        self.rules = load_rules()
+        self.state = fresh_state(self.crops, weather_seed=1, rules=self.rules)
+        self.state["current_player"] = P1
+
+    def test_recipe_book_works_away_from_the_kitchen_and_says_where_to_cook(self):
+        from engine import format_recipe_book
+        from inventory import add_to_pack
+        add_to_pack(self.state, P1, "kabocha", 1, self.rules)
+        text = format_recipe_book(self.state, self.crops, self.rules, player=P1)
+        soup = next(line for line in text.splitlines() if line.strip().startswith("kabocha soup"))
+        self.assertIn("Cook it at the cabin kitchen", soup)
+        jam = next(line for line in text.splitlines() if line.strip().startswith("strawberry jam"))
+        self.assertIn("Still missing (backpack and chest)", jam)
+
+    def test_recipe_name_filters_the_book(self):
+        ok, text = do_action(self.state, self.crops, "recipes kabocha", player=P1, rules=self.rules)
+        self.assertTrue(ok)
+        self.assertIn("kabocha soup", text)
+        self.assertNotIn("strawberry jam", text)
+        ok, text = do_action(self.state, self.crops, "recipes zzz", player=P1, rules=self.rules)
+        self.assertIn("No discovered recipe matches 'zzz'", text)
+
+    def test_cli_recipes_takes_a_name(self):
+        import io
+        import contextlib
+        import cli
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(cli.main(["recipes", "kabocha"]), 0)
+        self.assertIn("kabocha soup", out.getvalue())
+        self.assertNotIn("strawberry jam", out.getvalue())
+
+    def test_web_shows_the_recipe_book_away_from_the_kitchen(self):
+        import web
+        html = web.render_page(viewer=P1)
+        self.assertIn("const show = !data.at_kitchen;", html)
+
+
+class SweepRetillAfterUprooting(unittest.TestCase):
+    def setUp(self):
+        self.crops = load_crops()
+        self.rules = load_rules()
+        self.state = fresh_state(self.crops, weather_seed=1, rules=self.rules)
+        self.state["current_player"] = P1
+
+    def _grow(self, kind):
+        ok, _ = till(self.state, self.crops, 1, 1)
+        self.assertTrue(ok)
+        give_seeds(self.state, kind, 1)
+        ok, msg = plant(self.state, self.crops, 1, 1, kind)
+        self.assertTrue(ok, msg)
+        for _ in range(12):
+            water(self.state, self.crops, 1, 1)
+            ok, msg = sleep(self.state, self.crops, no_weed_rules())
+            self.assertTrue(ok, msg)
+        self.state["players"][P1]["energy"] = 50
+        self.state["current_player"] = P1
+        self.state["players"][P1]["ended_turn"] = False
+        stand(self.state, P1, 1, 1)
+
+    def test_pulling_up_a_one_time_crop_leaves_plain_soil_that_needs_the_hoe(self):
+        self._grow("turnip")
+        ok, msg = do_action(self.state, self.crops, "harvest 1 1", player=P1)
+        self.assertTrue(ok, msg)
+        self.assertIn("needs the hoe", msg)
+        tile = self.state["tiles"][0][0]
+        self.assertFalse(tile["tilled"])
+        self.assertNotIn("untilled_in", tile)
+        give_seeds(self.state, "turnip", 1)
+        ok, msg = do_action(self.state, self.crops, "plant 1 1 turnip", player=P1)
+        self.assertFalse(ok)
+        self.assertIn("Till it first", msg)
+        give_item(self.state, "hoe", 1, player=P1, where="pack")
+        give_item(self.state, "turnip_seed", 1, player=P1, where="pack")
+        self.assertTrue(any(a.startswith("till") for a in legal_actions(self.state, self.crops, P1)))
+        ok, msg = do_action(self.state, self.crops, "till 1 1", player=P1)
+        self.assertTrue(ok, msg)
+        ok, msg = do_action(self.state, self.crops, "plant 1 1 turnip", player=P1)
+        self.assertTrue(ok, msg)
+
+    def test_clearing_a_withered_plant_leaves_plain_soil(self):
+        self.state["tiles"][0][0]["tilled"] = True
+        self.state["tiles"][0][0]["crop"] = {"kind": "turnip", "stage": "withered"}
+        stand(self.state, P1, 1, 1)
+        ok, msg = do_action(self.state, self.crops, "harvest 1 1", player=P1)
+        self.assertTrue(ok, msg)
+        self.assertFalse(self.state["tiles"][0][0]["tilled"])
+        self.assertIsNone(self.state["tiles"][0][0]["crop"])
+
+    def test_unearthing_still_leaves_plain_soil(self):
+        self._grow("turnip")
+        give_item(self.state, "shovel", 1, player=P1, where="pack")
+        ok, msg = do_action(self.state, self.crops, "unearth 1 1", player=P1)
+        self.assertTrue(ok, msg)
+        self.assertFalse(self.state["tiles"][0][0]["tilled"])
+
+    def test_a_regrowing_crop_keeps_its_tilled_plot(self):
+        self._grow("pea")
+        ok, msg = do_action(self.state, self.crops, "harvest 1 1", player=P1)
+        self.assertTrue(ok, msg)
+        self.assertNotIn("needs the hoe", msg)
+        self.assertTrue(self.state["tiles"][0][0]["tilled"])
+        self.assertTrue(self.state["tiles"][0][0]["crop"])
 
 
 if __name__ == "__main__":

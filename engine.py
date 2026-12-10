@@ -728,6 +728,38 @@ def together_rest_tired_reason(state: dict, rules: dict | None = None) -> str:
     return f"too tired to sleep close: {who_bits} energy, and it takes more than {needed}"
 
 
+def together_rest_apart_reason(state: dict, rules: dict | None = None) -> str:
+    """Why sleeping close is off when you have the rings and a double bed but not both are on it.
+
+    Empty when sleeping close is not in play at all (no rings, a single bed, or
+    a pass-out with no comforts) or when both of you are already on the bed.
+    """
+    rules = rules or load_rules()
+    names = [n for n in known_players() if n]
+    if len(names) < 2:
+        return ""
+    from rings import promise_pair_worn
+    from beds import bed_is_double
+    from cabin import player_at_cabin_tile
+    from daytime import comforts_blocked
+
+    if any(comforts_blocked(state, n) for n in names):
+        return ""
+    if not promise_pair_worn(state, rules) or not bed_is_double(state):
+        return ""
+    away = [n for n in names if not player_at_cabin_tile(state, n, "bed")]
+    if not away:
+        return ""
+    who = " and ".join(display_name(n) for n in away)
+    verb = "isn't" if len(away) == 1 else "aren't"
+    return f"you'd miss sleeping close (+{comfort_together_bonus(rules)}): {who} {verb} on the double bed"
+
+
+def together_rest_missed_reason(state: dict, rules: dict | None = None) -> str:
+    """The end-turn preview's warning when sleeping close will be missed, or an empty string."""
+    return together_rest_tired_reason(state, rules) or together_rest_apart_reason(state, rules)
+
+
 def player_has_sleeping_bag(state: dict, player: str, rules: dict | None = None) -> bool:
     """True when a sleeping bag is in that player's backpack (not only the chest)."""
     from inventory import pack_has, SLEEPING_BAG
@@ -1226,7 +1258,7 @@ def sleep_outlook(state: dict, player: str, rules: dict | None = None) -> str:
         if together_rest_applies(state, rules):
             line += ", sleeping close tonight"
         else:
-            tired = together_rest_tired_reason(state, rules)
+            tired = together_rest_missed_reason(state, rules)
             if tired:
                 line += f", {tired}"
         import daytime
@@ -2847,6 +2879,15 @@ def till_hold_days(rules: dict | None = None) -> int:
 def tile_is_living_plant(tile: dict) -> bool:
     crop = tile.get("crop")
     return bool(crop and crop.get("stage") not in (None, "withered"))
+
+
+RETILL_NOTE = " The soil is plain again, so it needs the hoe before the next planting."
+
+
+def return_to_plain_soil(tile: dict) -> None:
+    """A plant that was pulled up, finished, or cleared leaves untilled soil behind."""
+    tile["tilled"] = False
+    tile.pop("untilled_in", None)
 
 
 def reset_till_hold(tile: dict, rules: dict | None = None) -> None:
@@ -4561,9 +4602,8 @@ def harvest(state: dict, crops: dict, row, col, player: str | None = None) -> tu
         return False, f"Nothing is planted at {here}."
     if crop.get("stage") == "withered":
         tile["crop"] = None
-        if tile.get("tilled"):
-            reset_till_hold(tile)
-        msg = f"{who(player, 'clear', 'clears')} the withered plant at {here}."
+        return_to_plain_soil(tile)
+        msg = f"{who(player, 'clear', 'clears')} the withered plant at {here}.{RETILL_NOTE}"
         log_append(state, msg, player)
         return True, msg
     kind_peek = crop.get("kind")
@@ -4620,9 +4660,9 @@ def harvest(state: dict, crops: dict, row, col, player: str | None = None) -> tu
             )
         else:
             tile["crop"] = None
-            reset_till_hold(tile)
+            return_to_plain_soil(tile)
             msg = _with_overflow(
-                f"{who(player, 'harvest', 'harvests')} {yield_n} frost-bitten {noun} at {here}."
+                f"{who(player, 'harvest', 'harvests')} {yield_n} frost-bitten {noun} at {here}.{RETILL_NOTE}"
             )
         log_append(state, msg, player)
         return True, msg
@@ -4649,10 +4689,10 @@ def harvest(state: dict, crops: dict, row, col, player: str | None = None) -> tu
         log_append(state, msg, player)
         return True, msg
     tile["crop"] = None
-    # The bed stays tilled; today's water remains. Till-hold starts (or resets if watered).
-    reset_till_hold(tile)
+    # Pulling up a one-time crop leaves plain soil: it needs the hoe again. Today's water remains.
+    return_to_plain_soil(tile)
     noun = crop_name_plural(kind, info, yield_n)
-    msg = _with_overflow(f"{who(player, 'harvest', 'harvests')} {yield_n} {noun} at {here}.")
+    msg = _with_overflow(f"{who(player, 'harvest', 'harvests')} {yield_n} {noun} at {here}.{RETILL_NOTE}")
     log_append(state, msg, player)
     return True, msg
 
@@ -6415,6 +6455,10 @@ def eat(
             sashimi = (recipes(rules).get(TIER_DISH[tier]["sashimi"]) or {}).get("name") if tier else None
             hint = f" It is a {FISH_TIER_NAMES[tier]}: make {sashimi} (no fire needed), grill it, or cook a chowder." if sashimi else ""
             return False, f"{label} isn't eaten raw.{hint}"
+        from inventory import inedible_until_cooked
+        if inedible_until_cooked(item, crops, rules):
+            hint = " Try mushroom soup at the kitchen." if item in {"wild_mushroom", "oyster_mushroom"} else " Cook it at the kitchen."
+            return False, f"{label} isn't edible raw (inedible until cooked).{hint}"
         if crop_info(crops, item) or is_forage_item(item):
             return False, f"{label} isn't edible raw."
         return False, f"Unknown snack '{kind}'. Eat a harvested crop or a crafted food."
@@ -7415,8 +7459,12 @@ def format_recipe_book(
     crops: dict | None = None,
     rules: dict | None = None,
     player: str | None = None,
+    query: str | None = None,
 ) -> str:
-    """Human text for the recipe book: discovered recipes and their ingredients."""
+    """Human text for the recipe book: discovered recipes and their ingredients.
+
+    Works from anywhere, not only at the kitchen. Each line says what is missing
+    and where to cook it. ``query`` keeps only recipes whose name contains it."""
     from inventory import recipes, recipe_ingredients, item_name, item_label
     from cabin import player_at_cabin_tile
     rules = rules or load_rules()
@@ -7428,10 +7476,22 @@ def format_recipe_book(
     if not found:
         lines.append("  No recipes discovered yet.")
         return "\n".join(lines) + "\n"
+    wanted = " ".join((query or "").lower().replace("_", " ").split())
+    if wanted:
+        found = [
+            rid for rid in found
+            if wanted in str((recs.get(rid) or {}).get("name") or rid).lower().replace("_", " ")
+        ]
+        if not found:
+            lines.append(f"  No discovered recipe matches '{wanted}'.")
+            return "\n".join(lines) + "\n"
+    from inventory import chest_of
+    chest_counts = dict(_counts_by_item(chest_of(state, rules)))
     for rec_id in found:
         rec = recs.get(rec_id) or {}
         name = rec.get("name") or rec_id.replace("_", " ")
-        rows = recipe_ingredient_rows(rec, pack_item_counts(state, player, rules), crops, rules)
+        pack_counts = pack_item_counts(state, player, rules)
+        rows = recipe_ingredient_rows(rec, pack_counts, crops, rules)
         ings = format_ingredient_have_need(rows) if rows else "no extra ingredients"
         from inventory import recipe_is_sellable
         sell = rec.get("sell_price") if recipe_is_sellable(rec_id, rec) else None
@@ -7445,12 +7505,19 @@ def format_recipe_book(
         ready = ""
         missing = [row for row in rows if int(row["have"]) < int(row["need"])]
         if missing:
-            ready = " Missing from the backpack — take them from the chest first."
+            both = {k: int(pack_counts.get(k, 0)) + int(chest_counts.get(k, 0)) for k in set(pack_counts) | set(chest_counts)}
+            short = [r for r in recipe_ingredient_rows(rec, both, crops, rules) if int(r["have"]) < int(r["need"])]
+            if short:
+                ready = " Still missing (backpack and chest): " + ", ".join(r["label"] for r in short) + "."
+            else:
+                ready = " Missing from the backpack — take them from the chest first."
         elif player and player_at_cabin_tile(state, player, "kitchen"):
             if recipe_needs_stove(rec) and not stove_is_fueled(state):
                 ready = " The stove needs wood first."
             else:
                 ready = " Ready to cook."
+        else:
+            ready = " You have everything. Cook it at the cabin kitchen."
         lines.append(f"  {name}: {ings}.{tail}{ready}")
     return "\n".join(lines) + "\n"
 
@@ -8952,7 +9019,7 @@ def action_descriptor(
         return cost_word(energy_cost("strike", rules))
     if verb == "rest":
         from mine import rest_energy_amount
-        return f"+{rest_energy_amount(rules)} energy"
+        return f"up to +{rest_energy_amount(rules)} energy, once a day"
     if verb == "upgrade" and args and args[0].lower() == "chest":
         from chest import upgrade_cost
         from inventory import item_name as inv_item_name
@@ -8968,7 +9035,7 @@ def action_descriptor(
             if together_rest_applies(state, rules):
                 desc += ", sleeping close tonight"
             else:
-                tired = together_rest_tired_reason(state, rules)
+                tired = together_rest_missed_reason(state, rules)
                 if tired:
                     desc += f", {tired}"
             return desc
@@ -9159,7 +9226,7 @@ def _do_action_core(
         return True, "look"
     if verb in {"recipes", "recipe", "cookbook"}:
         ensure_discovered_recipes(state, rules)
-        return True, format_recipe_book(state, crops, rules, player=player)
+        return True, format_recipe_book(state, crops, rules, player=player, query=" ".join(args))
     if verb in {"fishbook", "fish_book"} or (verb == "fish" and [a.lower() for a in args] == ["book"]):
         from fishing import format_fish_book
         return True, format_fish_book(state, rules)
