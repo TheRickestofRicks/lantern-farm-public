@@ -1,0 +1,39 @@
+#!/bin/sh
+# Lantern Farm pre-push hook: run the privacy scan on every commit being pushed
+# and refuse the push if any of them has a FAIL hit (names, home paths, emails,
+# tokens, IPs, private files). Install with scripts/install_hooks.sh.
+#
+# git feeds "<local ref> <local sha> <remote ref> <remote sha>" lines on stdin.
+set -u
+top="$(git rev-parse --show-toplevel)" || exit 1
+scan="$top/scripts/privacy_scan.py"
+PY="${PYTHON:-python3}"
+zero=0000000000000000000000000000000000000000
+status=0
+tmp="$(mktemp -d)" || exit 1
+trap 'rm -rf "$tmp"' EXIT INT TERM
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -z "${local_sha:-}" ] && continue
+  [ "$local_sha" = "$zero" ] && continue   # deleting a branch pushes no content
+  if [ "$remote_sha" = "$zero" ]; then
+    commits="$(git rev-list "$local_sha" --not --remotes)"
+  else
+    commits="$(git rev-list "$remote_sha..$local_sha")"
+  fi
+  [ -z "$commits" ] && commits="$local_sha"
+  for c in $commits; do
+    rm -rf "$tmp/tree" && mkdir "$tmp/tree"
+    git archive "$c" | tar -x -C "$tmp/tree" || { status=1; continue; }
+    if ! "$PY" "$scan" --root "$tmp/tree" >"$tmp/out" 2>&1; then
+      echo "privacy scan FAILED for commit $(git log -1 --format='%h %s' "$c") ($local_ref):" >&2
+      cat "$tmp/out" >&2
+      status=1
+    fi
+  done
+done
+
+if [ "$status" != 0 ]; then
+  echo "Push blocked by the privacy scan. Fix the hits above (or move them to personal/) and try again." >&2
+fi
+exit "$status"
