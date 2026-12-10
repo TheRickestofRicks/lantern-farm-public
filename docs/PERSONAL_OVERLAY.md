@@ -67,3 +67,18 @@ available.
 `scripts/privacy_scan.py` treats any of those paths in a commit as a failure,
 and the pre-push hook (`scripts/install_hooks.sh`, installed by `./setup.sh`)
 runs the scan on every commit you push and blocks the push on a hit.
+
+## Starting clothes
+
+A player can start wearing cosmetic clothes if their record in config sets
+`starting_clothes` (for example `"blue_sweater"` or `"green_hoodie"`). Without
+it a player starts with no clothes. The clothes are only put on when a farm is
+first created or when an old save has no clothes slot yet.
+
+## Web binding
+
+The web server listens on 127.0.0.1 only. To reach it from another device on a
+tailnet or LAN, list that address under `bind.hosts` in your
+config.local.json. IP addresses in `bind.allowed_hosts` are listened on as
+well, and are also accepted in the Host check. Nothing is detected
+automatically.

@@ -104,5 +104,67 @@ class RenamedWildflower(unittest.TestCase):
         self.assertIn("pasque_flower", blob)
 
 
+class WebBinding(unittest.TestCase):
+    """The web server listens on 127.0.0.1 unless config opts in to more."""
+
+    def setUp(self):
+        import config
+        self.config = config
+        self._old = config._cache
+        self.addCleanup(lambda: setattr(config, "_cache", self._old))
+
+    def _bind(self, bind):
+        cfg = json.loads(self.config.EXAMPLE_PATH.read_text(encoding="utf-8"))
+        cfg["bind"] = bind
+        self.config._cache = cfg
+
+    def test_default_is_loopback_only(self):
+        import web
+        self._bind({"port": 8790, "allowed_hosts": ["127.0.0.1", "localhost"]})
+        self.assertEqual(web.bind_hosts(), ["127.0.0.1"])
+
+    def test_config_can_add_addresses(self):
+        import web
+        self._bind({"hosts": ["2001:db8::10"]})
+        self.assertEqual(web.bind_hosts(), ["127.0.0.1", "2001:db8::10"])
+        self._bind({"allowed_hosts": ["127.0.0.1", "localhost", "2001:db8::11", "farm.example"]})
+        self.assertEqual(web.bind_hosts(), ["127.0.0.1", "2001:db8::11"])
+
+    def test_no_tailscale_auto_detection(self):
+        import web
+        src = Path(web.__file__).read_text(encoding="utf-8")
+        self.assertNotIn("tailscale", src.lower())
+
+
+class StartingClothes(unittest.TestCase):
+    """Starting clothes come only from a player's config `starting_clothes`."""
+
+    def setUp(self):
+        import config
+        self.config = config
+        self._old = config._cache
+        self.addCleanup(lambda: setattr(config, "_cache", self._old))
+
+    def _players(self, players):
+        cfg = json.loads(self.config.EXAMPLE_PATH.read_text(encoding="utf-8"))
+        cfg["players"] = players
+        self.config._cache = cfg
+
+    def test_no_name_grants_clothes(self):
+        from gear import starting_clothes_item
+        self._players([{"id": "player1", "name": "Ada"}, {"id": "player2", "name": "Bram"}])
+        self.assertIsNone(starting_clothes_item("player1"))
+        self.assertIsNone(starting_clothes_item("player2"))
+
+    def test_config_starting_clothes(self):
+        from gear import starting_clothes_item
+        self._players([
+            {"id": "player1", "name": "Ada", "starting_clothes": "green_hoodie"},
+            {"id": "player2", "name": "Bram", "starting_clothes": "blue_sweater"},
+        ])
+        self.assertEqual(starting_clothes_item("player1"), "green_hoodie")
+        self.assertEqual(starting_clothes_item("player2"), "blue_sweater")
+
+
 if __name__ == "__main__":
     unittest.main()

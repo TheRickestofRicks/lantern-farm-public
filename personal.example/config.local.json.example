@@ -1,7 +1,10 @@
 {
   "players": [
-    {"id": "player1", "name": "Ada"},
-    {"id": "player2", "name": "Bram"}
+    {"id": "player1", "name": "Ada", "starting_clothes": "green_hoodie"},
+    {"id": "player2", "name": "Bram", "starting_clothes": "blue_sweater"}
   ],
-  "features": {"promise_rings": true}
+  "features": {"promise_rings": true},
+  "bind": {
+    "hosts": ["<your tailnet or LAN IP>"]
+  }
 }

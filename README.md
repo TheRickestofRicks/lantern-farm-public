@@ -110,6 +110,10 @@ welcome as issues or pull requests. See [LICENSE.md](LICENSE.md) and
 [EULA.md](EULA.md). Third-party software the game uses from your system is
 listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
+Made by Rick and Lumen. All of the art was made by the authors with help from
+image-generation tools and is covered by LICENSE.md; no outside asset packs
+are included.
+
 The world lives in a named save slot under `saves/` (gitignored). Both
 players share the active slot. The first live farm is copied into a permanent
 slot called **First Farm** and stays there; starting a new farm creates a
@@ -294,9 +298,10 @@ action the CLI prints a fresh `look`.
 python3 web.py
 ```
 
-Then open http://127.0.0.1:8790. The server always binds localhost. If
-`config.local.json` lists `bind.extra_hosts`, or if a tailnet IPv4 is
-available on the machine, it binds those too. Click a tile for its actions.
+Then open http://127.0.0.1:8790. The server binds 127.0.0.1 only, unless you
+opt in to more: list tailnet or LAN addresses under `bind.hosts` in
+`config.local.json` (IP addresses in `bind.allowed_hosts` are listened on too).
+Nothing is detected automatically. Click a tile for its actions.
 Use **End turn** from the side panel (above Recent notes), open Settings at the top right to turn on **Streamer mode** (a Privacy toggle that shows "Player 1" and "Player 2", or nicknames you choose, instead of real names everywhere on the page, so screenshots and streams stay private; it is per browser and never changes the save or the command line) or to take a break from farming (idle turns are ended for you after a timeout), open the shop with the Shop button or `S`, and open the journal with the Journal button or `J`. The Journal window only opens when you ask for it. Recent notes start folded away so the farm can be shown without them; this browser remembers whether you left them open. Open the cabin chest from the Chest button (or E at the chest) when you are at the north-wall nook in the cabin. It is a window like the store, with a draggable grid; you can drag items between the backpack and the chest. There is no starting chest — build one there for 5 wood. The pictures start as the original procedural SVG tiles; the Art menu in the side panel can switch to the Storybook pack (painted ground, strawberry, weed, and cabin tiles, including snowy ground when the weather is snow) and remembers that choice in this browser. Tiles the pack does not paint yet keep the original art. The page polls the JSON
 state, so if someone acts from the CLI, the pictures update on their own.
 
