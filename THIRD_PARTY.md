@@ -25,6 +25,14 @@ Lantern Farm's license does not change them.
 | [Node.js](https://nodejs.org/) | running `tests/*.test.js`; the tests are skipped if `node` is missing | MIT |
 | [jsdom](https://github.com/jsdom/jsdom) 24 | installed by the tests into a temporary folder, never into this repository | MIT |
 
+## Art
+
+All of the art in this repository (the painted Storybook pack in
+`static/packs/storybook/` and the Classic art, which is drawn in code by the
+scripts in `static/classic/sources/`) was made by the authors, Rick and Lumen,
+with help from image-generation tools. It is covered by
+[LICENSE.md](LICENSE.md). No outside asset packs are included.
+
 ## Fonts
 
 No font files are included. The web page asks the browser for fonts already
