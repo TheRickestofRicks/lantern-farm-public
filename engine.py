@@ -1342,6 +1342,81 @@ def set_note_limit(state: dict, raw) -> int:
 
 
 
+LOOK_LOG_AUTO_CAP = 30   # most entries the automatic "Recent log" shows
+LOOK_LOG_AUTO_MIN = 8    # fewest entries it shows when the other player did little
+
+
+def look_log_setting(state: dict | None) -> int | None:
+    """The farm's fixed "Recent log" length (0..MAX_LOG), or None for automatic."""
+    if not isinstance(state, dict):
+        return None
+    settings = state.get("settings")
+    if not isinstance(settings, dict):
+        return None
+    raw = settings.get("look_log")
+    if raw is None or raw == "":
+        return None
+    try:
+        return max(0, min(MAX_LOG, int(raw)))
+    except (TypeError, ValueError):
+        return None
+
+
+def set_look_log(state: dict, raw) -> int | None:
+    """Store the default "Recent log" length: a number (0..MAX_LOG), or auto/blank to clear.
+
+    Returns the stored value (None means automatic).
+    """
+    text = str(raw).strip().lower() if raw is not None else ""
+    settings = state.get("settings")
+    if not isinstance(settings, dict):
+        settings = {}
+        state["settings"] = settings
+    if text in {"", "auto", "default", "none"}:
+        settings.pop("look_log", None)
+        return None
+    try:
+        value = max(0, min(MAX_LOG, int(text)))
+    except ValueError:
+        return look_log_setting(state)
+    settings["look_log"] = value
+    return value
+
+
+def recent_log_for_look(state: dict, viewer: str | None = None, count: int | None = None) -> list[dict]:
+    """Log entries for the "Recent log" in look and the web page, oldest first.
+
+    An explicit count wins, then the farm's setting. Automatic mode shows everything
+    since the other player's turn began (back to the viewer's last own entry), at least
+    LOOK_LOG_AUTO_MIN and at most LOOK_LOG_AUTO_CAP, so a whole turn of theirs fits.
+    """
+    log = [e for e in (state.get("log") or []) if isinstance(e, dict)]
+    if count is None:
+        count = look_log_setting(state)
+    if count is not None:
+        count = max(0, min(MAX_LOG, int(count)))
+        return log[-count:] if count else []
+    me = normalize_player(viewer)
+    start = len(log) - LOOK_LOG_AUTO_MIN
+    if me:
+        last_other = None
+        for i in range(len(log) - 1, -1, -1):
+            who = normalize_player(log[i].get("player"))
+            if who and who != me:
+                last_other = i
+                break
+        if last_other is not None:
+            begin = last_other
+            while begin > 0:
+                who = normalize_player(log[begin - 1].get("player"))
+                if who == me:
+                    break
+                begin -= 1
+            start = min(start, begin)
+    start = max(start, len(log) - LOOK_LOG_AUTO_CAP, 0)
+    return log[start:]
+
+
 def _parse_turn_order(raw) -> str | None:
     """Return a known turn-order value, or None if the input is empty or invalid."""
     key = str(raw or "").strip().lower().replace("-", "_").replace(" ", "_")

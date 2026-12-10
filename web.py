@@ -1815,6 +1815,11 @@ PAGE = r"""<!DOCTYPE html>
           <input type="number" id="settings-note-max" min="100" max="1000" step="10" value="400">
         </div>
         <p class="settings-help">How long an end-turn note can be, for both of you on this farm (100 to 1000, default 400). A longer note is shortened at a word with an ellipsis (…).</p>
+        <div class="settings-row">
+          <label for="settings-look-log">Recent log entries</label>
+          <input type="number" id="settings-look-log" min="0" max="50" step="1" placeholder="auto">
+        </div>
+        <p class="settings-help">How many recent log entries the page and <code>cli.py look</code> show. Leave it blank for automatic: everything since the other player's turn began, between 8 and 30 entries. A smaller number keeps chatbot players' look short.</p>
         <fieldset id="settings-autopass-options">
           <legend>Autopass</legend>
           <div class="settings-row">
@@ -3518,7 +3523,7 @@ PAGE = r"""<!DOCTYPE html>
       if (savesOpen) renderSaves(data);
       $("look").textContent = data.look || "";
       fillDebugConsole(data);
-      const log = (s.log || []).slice(-8).reverse();
+      const log = (data.recent_log || (s.log || []).slice(-8)).slice().reverse();
       $("log").innerHTML = log.map(function (e) {
         return "<li>[day " + e.day + "] " + escapeHtml(e.text) + "</li>";
       }).join("");
@@ -4036,6 +4041,8 @@ PAGE = r"""<!DOCTYPE html>
       if (noteBox) noteBox.value = data.away_note || "";
       const noteMaxBox = $("settings-note-max");
       if (noteMaxBox) noteMaxBox.value = String(data.note_max || 400);
+      const lookLogBox = $("settings-look-log");
+      if (lookLogBox && document.activeElement !== lookLogBox) lookLogBox.value = (data.look_log === null || data.look_log === undefined) ? "" : String(data.look_log);
       const turnBox = $("settings-turn-order");
       if (turnBox) turnBox.value = data.turn_order || "alternating";
       syncAutopassOptionsEnabled();
@@ -4050,6 +4057,7 @@ PAGE = r"""<!DOCTYPE html>
       const turnBox = $("settings-turn-order");
       return {
         note_max: noteMaxBox ? noteMaxBox.value : 400,
+        look_log: $("settings-look-log") ? $("settings-look-log").value : "",
         turn_order: turnBox ? turnBox.value : "alternating",
         autopass: {
           enabled: !!(box && box.checked),
@@ -7780,6 +7788,8 @@ PAGE = r"""<!DOCTYPE html>
     if (awayNote) awayNote.addEventListener("change", function () { saveSettings(); });
     const noteMaxBox = $("settings-note-max");
     if (noteMaxBox) noteMaxBox.addEventListener("change", function () { saveSettings(); });
+    const lookLogBox = $("settings-look-log");
+    if (lookLogBox) lookLogBox.addEventListener("change", function () { saveSettings(); });
     const turnOrderBox = $("settings-turn-order");
     if (turnOrderBox) turnOrderBox.addEventListener("change", function () { saveSettings(); });
     const newSaveBtn = $("saves-new");
@@ -8367,7 +8377,7 @@ def api_payload(
     player: str | None = None,
 ) -> dict:
     from autopass import public_autopass, format_away_summary, autopass_of, away_note_of
-    from engine import note_limit, turn_order, player_base_cap, known_players, player_energy_cap, max_energy
+    from engine import look_log_setting, recent_log_for_look, note_limit, turn_order, player_base_cap, known_players, player_energy_cap, max_energy
 
     rules = load_rules()
     migrate_state(state, rules)
@@ -8550,6 +8560,8 @@ def api_payload(
         ),
         "away_note": away_note_of(state, viewer) if viewer else "",
         "note_max": note_limit(state),
+        "look_log": look_log_setting(state),
+        "recent_log": recent_log_for_look(state, viewer),
         "turn_order": turn_order(state),
         "partner_away_notes": _partner_away_notes(state, viewer, rules),
     }
@@ -8821,6 +8833,9 @@ class FarmHandler(BaseHTTPRequestHandler):
                 if "note_max" in data:
                     from engine import set_note_limit
                     set_note_limit(state, data.get("note_max"))
+                if "look_log" in data:
+                    from engine import set_look_log
+                    set_look_log(state, data.get("look_log"))
                 if "turn_order" in data:
                     from engine import set_turn_order
                     set_turn_order(state, data.get("turn_order"))

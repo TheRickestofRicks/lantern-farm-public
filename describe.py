@@ -48,6 +48,7 @@ from engine import (
     sleep_outlook,
     ready_status_lines,
     compact_log_entries_for_look,
+    recent_log_for_look,
     stage_label,
     till_hold_phrase,
     weather_forecast,
@@ -680,6 +681,7 @@ def describe_state(
     state: dict,
     crops: dict | None = None,
     viewer: str | None = None,
+    log_lines: int | None = None,
 ) -> str:
     crops = crops or load_crops()
     rules = load_rules()
@@ -760,11 +762,11 @@ def describe_state(
             seen.add(line)
             lines.append(f"  {line}")
 
-    log = state.get("log") or []
+    log = recent_log_for_look(state, viewer or current, log_lines)
     if log:
         lines.append("")
         lines.append("Recent log:")
-        for entry in compact_log_entries_for_look(log[-8:]):
+        for entry in compact_log_entries_for_look(log):
             lines.append(f"  [day {entry.get('day', '?')}] {entry.get('text', '')}")
 
     lines.append("")
@@ -912,7 +914,7 @@ def describe_state(
     return "\n".join(lines) + "\n"
 
 
-def look(viewer: str | None = None) -> str:
+def look(viewer: str | None = None, log_lines: int | None = None) -> str:
     crops = load_crops()
     state = load_state(crops)
-    return describe_state(state, crops, viewer=viewer)
+    return describe_state(state, crops, viewer=viewer, log_lines=log_lines)

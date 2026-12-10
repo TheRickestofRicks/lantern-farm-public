@@ -12453,6 +12453,83 @@ class Round2SnowPickaxeHomesickAndCombat(unittest.TestCase):
         self.assertIn("autopass-countdown", html)
         self.assertIn("Autopass in ", html)
 
+    def _fill_log(self, mine_first=3, theirs=14):
+        self.state["log"] = (
+            [{"day": 1, "text": f"old filler {i}", "player": P2} for i in range(5)]
+            + [{"day": 1, "text": f"{P1} did {i}", "player": P1} for i in range(mine_first)]
+            + [{"day": 2, "text": "Dawn broke."}]
+            + [{"day": 2, "text": f"{P2} did {i}", "player": P2} for i in range(theirs)]
+        )
+
+    def test_recent_log_shows_the_whole_other_turn_by_default(self):
+        from engine import recent_log_for_look, LOOK_LOG_AUTO_CAP
+        self._fill_log()
+        got = recent_log_for_look(self.state, P1)
+        texts = [e["text"] for e in got]
+        # Back to my own last entry (exclusive): the dawn and all 14 of theirs; more than the old 8.
+        self.assertEqual(texts[0], "Dawn broke.")
+        self.assertEqual(len(texts), 15)
+        self.assertEqual(texts[-1], f"{P2} did 13")
+        # A huge turn is capped.
+        self._fill_log(theirs=45)
+        self.assertEqual(len(recent_log_for_look(self.state, P1)), LOOK_LOG_AUTO_CAP)
+        # A tiny turn still shows at least 8.
+        self._fill_log(theirs=1)
+        self.assertEqual(len(recent_log_for_look(self.state, P1)), 8)
+
+    def test_recent_log_count_flag_and_setting(self):
+        from describe import describe_state
+        from engine import look_log_setting, recent_log_for_look, set_look_log
+        self._fill_log()
+        self.assertEqual(len(recent_log_for_look(self.state, P1, 4)), 4)
+        self.assertEqual(recent_log_for_look(self.state, P1, 0), [])
+        self.assertEqual(len(recent_log_for_look(self.state, P1, 999)), 23)
+        self.assertIsNone(look_log_setting(self.state))
+        self.assertEqual(set_look_log(self.state, 5), 5)
+        self.assertEqual(len(recent_log_for_look(self.state, P1)), 5)
+        self.assertEqual(set_look_log(self.state, 500), 50)
+        self.assertEqual(set_look_log(self.state, "junk"), 50)  # unchanged on junk
+        self.assertIsNone(set_look_log(self.state, "auto"))
+        self.assertNotIn("look_log", self.state.get("settings", {}))
+        set_look_log(self.state, 3)
+        text = describe_state(self.state, self.crops, viewer=P1)
+        self.assertEqual(text.count(f"] {P2} did"), 3)
+        # An explicit count beats the setting.
+        text = describe_state(self.state, self.crops, viewer=P1, log_lines=6)
+        self.assertEqual(text.count(f"] {P2} did"), 6)
+        # With the default, the whole stump-clearing turn is visible.
+        set_look_log(self.state, "auto")
+        text = describe_state(self.state, self.crops, viewer=P1)
+        self.assertEqual(text.count(f"] {P2} did"), 14)
+
+    def test_cli_look_log_flag_and_settings_command(self):
+        import cli
+        self.assertEqual(cli._parse_look_log([]), (None, None))
+        self.assertEqual(cli._parse_look_log(["--log", "20"]), (20, None))
+        self.assertEqual(cli._parse_look_log(["--log=7"]), (7, None))
+        self.assertEqual(cli._parse_look_log(["--log", "0"]), (0, None))
+        self.assertIsNotNone(cli._parse_look_log(["--log", "x"])[1])
+        self.assertIsNotNone(cli._parse_look_log(["--log", "51"])[1])
+        self.assertIsNotNone(cli._parse_look_log(["--bogus"])[1])
+        self.assertIn("look [--log N]", cli.usage())
+        self.assertIn("settings look-log", cli.usage())
+
+    def test_web_reports_and_saves_the_recent_log_length(self):
+        import web
+        from engine import set_look_log
+        self._fill_log()
+        payload = web.api_payload(self.state, self.crops, player=P1)
+        self.assertIsNone(payload["look_log"])
+        self.assertEqual(len(payload["recent_log"]), 15)
+        set_look_log(self.state, 4)
+        payload = web.api_payload(self.state, self.crops, player=P1)
+        self.assertEqual(payload["look_log"], 4)
+        self.assertEqual(len(payload["recent_log"]), 4)
+        html = web.render_page(viewer=P1)
+        self.assertIn('id="settings-look-log"', html)
+        self.assertIn("look_log: $(\"settings-look-log\")", html)
+        self.assertIn("data.recent_log", html)
+
     def test_settings_page_has_the_note_length_setting_and_payload_reports_it(self):
         import web
         from engine import set_note_limit

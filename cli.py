@@ -23,7 +23,8 @@ def usage() -> str:
     examples = "\n".join(f'  python3 cli.py --player {i} do "<action>"' for i in ids)
     return f"""{title()}
 
-  python3 cli.py look
+  python3 cli.py look [--log N]
+  python3 cli.py settings look-log [N|auto]
   python3 cli.py recipes
   python3 cli.py fishbook
   python3 cli.py journal
@@ -156,6 +157,57 @@ def parse_argv(argv: list[str]) -> tuple[str, list[str], str | None]:
     if err or not key:
         return player, out, err or ("Players are " + " and ".join(player_ids()) + ".")
     return key, out, None
+
+
+def _parse_look_log(args: list[str]) -> tuple[int | None, str | None]:
+    """`look --log N` (or --log=N): how many recent log entries to show. Returns (n, error)."""
+    rest = [str(a) for a in args]
+    value = None
+    i = 0
+    while i < len(rest):
+        key, eq, val = rest[i].partition("=")
+        if key in {"--log", "--log-lines", "-l"}:
+            if not eq:
+                i += 1
+                val = rest[i] if i < len(rest) else ""
+            value = val
+        else:
+            return None, "Usage: python3 cli.py look [--log N]   (N = how many recent log entries, 0-50)"
+        i += 1
+    if value is None:
+        return None, None
+    try:
+        n = int(value)
+    except ValueError:
+        return None, "--log needs a number of entries, 0 to 50."
+    if n < 0 or n > 50:
+        return None, "--log needs a number of entries, 0 to 50."
+    return n, None
+
+
+def _run_settings(args: list[str]) -> int:
+    """python3 cli.py settings look-log [N|auto]: show or set the default "Recent log" length."""
+    from engine import look_log_setting, set_look_log, LOOK_LOG_AUTO_CAP
+    usage_text = "Usage: python3 cli.py settings look-log [N|auto]   (N = 0 to 50 entries; auto shows the other player's whole turn, up to %d)\n" % LOOK_LOG_AUTO_CAP
+    if not args or args[0].lower() not in {"look-log", "look_log", "log-lines"}:
+        sys.stderr.write(usage_text)
+        return 2
+    with session(write=len(args) > 1) as (state, _crops):
+        if len(args) > 1:
+            if args[1].strip().lower() not in {"auto", "default", "none", ""}:
+                try:
+                    int(args[1])
+                except ValueError:
+                    sys.stderr.write(usage_text)
+                    return 2
+            set_look_log(state, args[1])
+        current = look_log_setting(state)
+    sys.stdout.write(
+        "Recent log in look: automatic (the other player's whole turn, up to %d entries).\n" % LOOK_LOG_AUTO_CAP
+        if current is None
+        else f"Recent log in look: {current} entries.\n"
+    )
+    return 0
 
 
 def _run_do(player: str, action: str) -> int:
@@ -441,8 +493,14 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(message + "\n")
         return 0 if ok else 1
     if cmd == "look":
-        sys.stdout.write(look(viewer=player))
+        log_lines, log_err = _parse_look_log(args[1:])
+        if log_err:
+            sys.stderr.write(log_err + "\n")
+            return 2
+        sys.stdout.write(look(viewer=player, log_lines=log_lines))
         return 0
+    if cmd == "settings":
+        return _run_settings(args[1:])
     if cmd in {"recipes", "recipe"}:
         from engine import format_recipe_book, load_rules
         with session(write=True) as (state, crops):
