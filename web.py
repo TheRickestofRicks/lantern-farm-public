@@ -5865,6 +5865,8 @@ PAGE = r"""<!DOCTYPE html>
       {id: "farm_winter", group: "farm", season: "winter", kind: "theme"},
       {id: "sunrise", group: "farm", kind: "sunrise"},
       {id: "sunset", group: "farm", kind: "sunset"},
+      {id: "farm_night", group: "farm", mood: "night", kind: "theme"},
+      {id: "farm_rain", group: "farm", mood: "rain", kind: "theme"},
       {id: "farm_spring", group: "farm", season: "spring", kind: "theme"},
       {id: "farm_summer", group: "farm", season: "summer", kind: "theme"},
       {id: "farm_autumn", group: "farm", season: "autumn", kind: "theme"},

@@ -22128,6 +22128,16 @@ class MusicWeb(unittest.TestCase):
                 continue
             self.assertTrue(path.is_file(), entry["id"])
             self.assertLess(path.stat().st_size, 1024 * 1024, entry["id"])
+        # The shipped manifest covers every season on the farm, plus night, rain, the hills,
+        # the cave, the town and the sunrise and sunset pieces.
+        shipped = {(e["group"], e["kind"], e.get("season"), e.get("mood")) for e in data["manifest"]}
+        for season in ("spring", "summer", "autumn", "winter"):
+            self.assertIn(("farm", "theme", season, None), shipped, season)
+        for want in [("farm", "theme", None, "night"), ("farm", "theme", None, "rain"),
+                     ("hills", "theme", None, None), ("cave", "theme", None, None),
+                     ("town", "theme", None, None), ("farm", "sunrise", None, None),
+                     ("farm", "sunset", None, None)]:
+            self.assertIn(want, shipped, want)
         # Gesture gating.
         self.assertEqual(data["beforeGesture"], [])
         self.assertEqual(data["afterGesture"], ["farm_winter"])

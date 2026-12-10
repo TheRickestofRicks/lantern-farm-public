@@ -15,18 +15,19 @@ work is listed in [PATCH_NOTES.md](PATCH_NOTES.md).
 
 ## Sound and music
 
-- **Sound effects.** The first batch of ten short, cozy sounds is in the web
-  page (till, water, plant, harvest, chop, mine, cook, eat, coins, and a
-  lantern chime for the end of a turn), with a mute button and volume slider.
-  Next batch: footsteps for different ground (wood floors, dirt and grass,
-  snow, mud), a door opening, slime combat, unearthing, foraging, and a
-  fireplace (starting it, plus a soft ambient loop).
-- **Music.** Tracks share a five-note "lantern theme" motif: seasonal farm and
-  hills themes, a mysterious cave theme, a town market theme, and night and
-  rain variants, plus a short sunrise sting and sunset music. Music comes and
-  goes with quiet gaps between tracks rather than looping constantly, and has
-  its own mute and volume, separate from the sound effects. The first test
-  track is the winter farm.
+- **Sound effects.** Done: the first batch (till, water, plant, harvest, chop,
+  mine, cook, eat, coins, a lantern chime for the end of a turn) and a second
+  batch (footsteps for wood floors, dirt and grass, snow and mud, a door,
+  slime combat, unearthing, foraging, a fireplace start with a soft ambient
+  loop, and a sparkle for discoveries and level-ups), with a mute button and
+  volume slider.
+- **Music.** Done: a music system with its own mute and volume, quiet gaps
+  between tracks rather than a constant loop, tracks chosen by area, season,
+  day or night and rain, a fade-out when you change area, and sunrise and
+  sunset pieces. All tracks share a five-note "lantern theme" motif: farm
+  themes for every season, hills themes, a cave theme, a town market theme, and
+  night and rain variants. Later: more variety per season, more hill and town
+  variants, and tracks for special days.
 - Sounds and music are made with ElevenLabs.
 
 ## Chatbot play
