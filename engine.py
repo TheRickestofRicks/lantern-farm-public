@@ -6562,6 +6562,8 @@ def drink(
 ) -> tuple[bool, str]:
     """Drink herbal tea from the pack, or from the chest when at the cabin.
 
+    Any other edible drink (dandelion tea, milk...) is eaten like food.
+
     One cup per player per day. The +10 energy arrives at the next wake if
     they sleep in the cabin, stacking with the fire and fed bonuses (cap 130).
     """
@@ -6577,6 +6579,10 @@ def drink(
     rules = rules or load_rules()
     item = normalize_item(kind) or normalize_kind(kind)
     if item != "herbal_tea":
+        from inventory import item_satiety
+        if item and item_satiety(item, crops, rules) is not None:
+            # Dandelion tea, milk and any other drink are plain food: drinking one is eating it.
+            return eat(state, crops, item, player, rules, from_chest=from_chest)
         label = item_label(item, crops, rules) if item else str(kind)
         return False, f"{label} isn't something you drink. Try: drink herbal tea"
     label = item_label(item, crops, rules, state=state)

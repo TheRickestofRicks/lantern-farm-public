@@ -8412,6 +8412,25 @@ class CabinComfort(unittest.TestCase):
         self.assertTrue(payload.get("fireplace_fueled"))
         self.assertEqual(payload.get("fuel_fireplace_energy"), 5)
 
+    def test_drink_accepts_dandelion_tea_and_milk_but_not_wood(self):
+        from inventory import add_to_pack, pack_has
+        add_to_pack(self.state, P1, "dandelion_tea", 1, self.rules)
+        add_to_pack(self.state, P1, "milk", 1, self.rules)
+        add_to_pack(self.state, P1, "wood", 1, self.rules)
+        self.state["players"][P1]["energy"] = 40
+        ok, msg = do_action(self.state, self.crops, "drink dandelion tea", player=P1, rules=self.rules)
+        self.assertTrue(ok, msg)
+        self.assertFalse(pack_has(self.state, P1, "dandelion_tea", 1, self.rules))
+        self.assertGreater(self.state["players"][P1]["energy"], 40)
+        ok, msg = do_action(self.state, self.crops, "drink milk", player=P1, rules=self.rules)
+        self.assertTrue(ok, msg)
+        self.assertFalse(pack_has(self.state, P1, "milk", 1, self.rules))
+        ok, msg = do_action(self.state, self.crops, "drink wood", player=P1, rules=self.rules)
+        self.assertFalse(ok)
+        self.assertIn("isn't something you drink", msg)
+        # Herbal tea keeps its own once-a-day rule and is not touched by this.
+        self.assertFalse(self.state["players"][P1].get("herbal_tea"))
+
     def test_herbal_tea_banks_10_energy_and_stacks_to_130(self):
         from inventory import add_to_pack, add_to_chest, pack_has, stack_count, chest_of, sync_inventory_view
         add_to_pack(self.state, P1, "herbal_tea", 2, self.rules)
