@@ -2,6 +2,12 @@
 
 ## 2026-12-10
 
+- **AI-player pass for the command line.**
+  - `cli.py do "a; b; c"` runs several actions in order, prints each result, stops at the first failure (naming it and listing what was not run) and prints the state once. End-turn notes keep their semicolons.
+  - `look` now opens with "Since your last turn" (the other player's actions, day and weather change, crops ready), adds a bedtime checklist near night, and lists actions that are refused or unlisted with their reasons ("unearth 1 1: needs a shovel", or "possible, though not in the list").
+  - `look` is short by default (no rules paragraph). `look --full` and the new `cli.py rules` print the rules. The web page and chat export are unchanged.
+  - `cli.py plan "a; b"` is a dry run with energy before and after each step and the first step that would fail; nothing is applied.
+  - `cli.py map` prints a one-screen text map of the farm, hills and town. `cli.py look --json` prints structured state.
 - **Overwintering crops.** Spinach is now frost-hardy and grows through winter. New: kale (9 days, picks again every 5 days, 14G seed, sells 22G), garlic (26 days, autumn to spring, 12G, sells 46G), winter onion (20 days, 8G, sells 26G), and wild onion, a perennial bed: plant the bulbs in autumn (6G), it sleeps dormant through winter and wakes in spring with wild onions to pick every 4 days. All of them are hardy (snow and the first winter dawn do not hurt them), grow on clear winter days when watered, and pause on snow days. Garlic, winter onion and wild onion bulbs are sold in autumn only. The art is recoloured from the spinach and onion pictures (`scripts/recolour_overwinter_art.py`) until real art is painted.
 - **Item counts are badges.** In the backpack, chest, pantry and inventory windows each item's count sits in a small badge on the top-right of its icon, apart from the name.
 - **Top bar.** It has a fixed height so the page below no longer jumps when the status line changes (on narrow screens it keeps a minimum height and may wrap). The "Playing as" line is gone, and Saves sits beside Settings.

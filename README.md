@@ -55,11 +55,28 @@ moves from the command line.
 ### Agents with a shell
 
 ```bash
-python3 cli.py look                       # the full text view, with legal actions and costs
+python3 cli.py look                       # the short view: legal actions and costs, no rules paragraph
+python3 cli.py look --full                # the same plus the long rules notes (or: python3 cli.py rules)
+python3 cli.py look --log 30              # show 30 recent log entries (0-50)
+python3 cli.py look --json                # structured state for scripts (players, tiles, backpack, legal and locked actions)
+python3 cli.py map                        # one-screen text map of the farm, hills and town
 python3 cli.py do "move to 2 2"           # one action; prints the result and a fresh look
+python3 cli.py do "till 1 1; plant 1 1 turnip; water 1 1"   # several, in order; stops at the first failure
+python3 cli.py plan "till 1 1; plant 1 1 turnip; water 1 1" # dry run: energy and validity, nothing applied
 python3 cli.py --player player1 do "water"
 python3 cli.py do "end turn: watered the beans"
+python3 cli.py settings look-log 12       # this farm's default recent-log length (or: auto)
 ```
+
+`do` takes several actions separated by `;`. They run in order, each result is printed with its
+number, the first failure stops the rest ("Stopped: action 2 (...) failed: ..." and the actions not run),
+and the state prints once at the end. An `end turn` or `pass turn` action takes the rest of the text,
+so a note may contain `;`.
+
+`look` starts with a "Since your last turn" digest on your turn (what the other player did, day and
+weather change, crops ready), a bedtime checklist near night (fire lit, fed, tea, in the cabin, sleeping
+close), and lists "Not listed above (and why)" for actions that are refused here (for example `unearth 1 1:
+needs a shovel`) or that would work though they are not listed.
 
 The CLI plays as the configured command-line player unless you pass
 `--player`. Every action the web page can do is also a `do` command. See

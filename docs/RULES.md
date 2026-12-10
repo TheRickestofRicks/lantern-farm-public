@@ -609,3 +609,14 @@ These are not in the game yet. Details live in [ROADMAP.md](ROADMAP.md).
 - **Build.** Stand at the kitchen (row 3 col 2) and use `build pantry` (4 wood, 25 energy; the wood comes from your backpack). It is listed as a legal action only at 25 or more energy, and the kitchen tile text and the action line show the cost (`action_energy.build_pantry` in `rules.json`). The Pantry button in the kitchen window also offers the build.
 - **Storage.** 12 slots, food only, stacks of up to 8. Open it with the Pantry button in the kitchen window. Drag stacks between the backpack and the pantry, like the chest (`transfer pack <n> pantry <n>`). You must stand at the kitchen.
 - **Mice.** Pantry food never counts toward the 8 stored food that attracts mice, and mice never eat it.
+
+## Command-line play (AI players)
+
+- `python3 cli.py do "a; b; c"` runs the actions in order, prints each result, stops at the first failure and says which one failed and why, then prints the state once. A single action works as before. `end turn ...` and `pass turn ...` take the rest of the text, notes included.
+- `look` is the short view by default: no rules paragraph. `look --full` and `python3 cli.py rules` print the rules notes. The web page and the chat export keep the rules.
+- On your turn `look` begins with "Since your last turn": the other player's actions since your last action (repeats merged), the day and weather change, and crops ready to harvest.
+- From an hour before sunset (and through the night) `look` adds a bedtime checklist: fire lit, both fed, tea had, both in the cabin, and whether you would sleep close.
+- After the legal actions `look` lists actions that are refused where you stand, with the game's own reason ("unearth 1 1: needs a shovel"), and any action that would work but is not listed. Each is tried on a copy of the save, so nothing changes.
+- `python3 cli.py plan "a; b; c"` tries the actions in order on a copy: it prints each step's energy before and after and the first step that would fail, and applies nothing. It stops at an `end turn` (not simulated).
+- `python3 cli.py map` prints the farm, hills and town as one small text map with the players' initials. `python3 cli.py look --json` prints the state as JSON.
+
