@@ -148,7 +148,9 @@ def hiking_boots_price(rules: dict | None = None) -> int:
 def starting_clothes_item(player: str | None) -> str | None:
     """Optional starting clothes from the player record in config.
 
-    Tests stay free of cosmetics unless a player record sets starting_clothes.
+    Set `starting_clothes` on a player in config.local.json (for example
+    "blue_sweater" or "green_hoodie"). Without it a player starts with no
+    clothes, so tests stay free of cosmetics.
     """
     if not player:
         return None
@@ -163,11 +165,6 @@ def starting_clothes_item(player: str | None) -> str | None:
     item = normalize_item(str(raw or "").strip())
     if item and is_clothes(item):
         return item
-    # Lumen's signature sweater, keyed only on the configured id/name "lumen".
-    pid = str(rec.get("id") or player or "").strip().lower()
-    name = str(rec.get("name") or "").strip().lower()
-    if pid == "lumen" or name == "lumen":
-        return BLUE_SWEATER
     return None
 
 
