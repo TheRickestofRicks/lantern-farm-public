@@ -683,6 +683,8 @@ def describe_state(
     crops: dict | None = None,
     viewer: str | None = None,
     log_lines: int | None = None,
+    include_rules: bool = True,
+    extras: bool = False,
 ) -> str:
     crops = crops or load_crops()
     rules = load_rules()
@@ -690,6 +692,11 @@ def describe_state(
     viewer = normalize_player(viewer)
 
     lines = turn_header_lines(state, crops, viewer)
+    if extras:
+        import aiplayer
+        for block in (aiplayer.since_last_turn_lines(state, crops, viewer), aiplayer.bedtime_lines(state, viewer, rules)):
+            if block:
+                lines += [""] + block
     forecast = forecast_lines(state, crops)
     if forecast:
         lines += [""] + forecast
@@ -752,6 +759,13 @@ def describe_state(
         else:
             lines.append("  (none)")
 
+    if extras:
+        import aiplayer
+        locked = aiplayer.locked_action_lines(state, crops, viewer, rules)
+        if locked:
+            lines.append("")
+            lines += locked
+
     notes = recent_note_lines(state)
     if notes:
         lines.append("")
@@ -771,7 +785,7 @@ def describe_state(
             lines.append(f"  [day {entry.get('day', '?')}] {entry.get('text', '')}")
 
     lines.append("")
-    lines.append(
+    notes_text = (
         "Notes: a crop puts on growth only if it was watered (or rained on) "
         "that day. Snow keeps the soil wet — no drought, and empty tilled plots stay open — "
         "but crops do not grow that day, even if you hand-water them. Dormant plants are unaffected. Look at a plant for a gentle hint about how it's doing — it will "
@@ -912,10 +926,21 @@ def describe_state(
         "On an aurora night the web view paints green and teal ribbons over the open sky, with a soft drifting shimmer; the lights stay outdoors (the farm, the hills, and the market town) and never show in the mine or inside the cabin. In the web UI, Settings (top right) can take a break from farming for you: after a timeout the farm ends that idle turn and passes it on, up to a maximum, and any action of yours counts as being back. "
         "The game keeps a full event log in the save: every move and action, each item gained or lost, sleep (with your energy when you went to bed, the comforts that applied, and sleep debt), dawn, weather, collapses and end-of-turn notes. `python3 cli.py log export` prints it as plain text, and Settings > Game log in the web UI builds a copy-paste block with a Copy button. Both can strip notes and limit to a day range, and with streamer mode on, player names become aliases (or your nicknames) and notes are stripped by default. No tokens, config values or file paths are ever included."
     )
+    if include_rules:
+        lines.append(notes_text)
+    else:
+        lines.append("Rules and long notes are left out of this short view: python3 cli.py rules (or look --full).")
     return "\n".join(lines) + "\n"
 
 
-def look(viewer: str | None = None, log_lines: int | None = None) -> str:
+def rules_text(state: dict, crops: dict | None = None) -> str:
+    """The rules paragraph that `look --full` ends with (the same text as the web page and chat prompt)."""
+    full = describe_state(state, crops, include_rules=True)
+    marker = "\nNotes: "
+    return full[full.index(marker) + 1:] if marker in full else ""
+
+
+def look(viewer: str | None = None, log_lines: int | None = None, include_rules: bool = True, extras: bool = False) -> str:
     crops = load_crops()
     state = load_state(crops)
-    return describe_state(state, crops, viewer=viewer, log_lines=log_lines)
+    return describe_state(state, crops, viewer=viewer, log_lines=log_lines, include_rules=include_rules, extras=extras)

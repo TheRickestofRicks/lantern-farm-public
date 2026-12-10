@@ -23,7 +23,10 @@ def usage() -> str:
     examples = "\n".join(f'  python3 cli.py --player {i} do "<action>"' for i in ids)
     return f"""{title()}
 
-  python3 cli.py look [--log N]
+  python3 cli.py look [--log N] [--full] [--json]
+  python3 cli.py rules
+  python3 cli.py map
+  python3 cli.py plan "<action>; <action>; ..."
   python3 cli.py settings look-log [N|auto]
   python3 cli.py recipes
   python3 cli.py fishbook
@@ -31,6 +34,7 @@ def usage() -> str:
   python3 cli.py journal summer
   python3 cli.py log export [--strip-notes] [--days 5-10] [--streamer] [--messages]
   python3 cli.py do "<action>"
+  python3 cli.py do "<action>; <action>; ..."   (in order, stops at the first failure)
 {examples}
   python3 cli.py saves
   python3 cli.py new "Farm name" [--name1 NAME] [--name2 NAME] [--first 1|2] [--order alternating|ai_first|human_first]
@@ -210,23 +214,88 @@ def _run_settings(args: list[str]) -> int:
     return 0
 
 
+def _short_state(state, crops, player: str) -> str:
+    """State for the end of `do`: the short view (no rules paragraph) plus the AI-player extras."""
+    return describe_state(state, crops, viewer=player, include_rules=False, extras=True)
+
+
 def _run_do(player: str, action: str) -> int:
-    """Apply one farm action and print its message to stdout. Never silent."""
+    """Apply one farm action, or several separated by `;`. Never silent.
+
+    Several actions run in order, each result is printed, and the first failure stops the rest.
+    The state is printed once at the end.
+    """
+    import aiplayer
     if action.lower() == "look":
-        sys.stdout.write(look(viewer=player))
+        sys.stdout.write(look(viewer=player, include_rules=False, extras=True))
         return 0
     if action.lower() in {"new", "reset"}:
         sys.stderr.write('To start a new farm, run: python3 cli.py new "Farm name"\n')
         return 2
+    actions = aiplayer.split_actions(action)
+    if not actions:
+        sys.stderr.write('Usage: python3 cli.py do "water 1 2"\n')
+        return 2
+    many = len(actions) > 1
+    code = 0
     with session(write=True) as (state, crops):
-        ok, message = do_action(state, crops, action, player=player)
-        text = (message or "").strip() or ("Couldn't do that." if not ok else "Done.")
-        sys.stdout.write(text + "\n")
-        if ok:
-            maybe_notify_after_end_turn(player, state, ok)
+        done = 0
+        for index, one in enumerate(actions, 1):
+            if one.lower() == "look":
+                continue
+            ok, message = do_action(state, crops, one, player=player)
+            text = (message or "").strip() or ("Couldn't do that." if not ok else "Done.")
+            if many:
+                sys.stdout.write(f"[{index}/{len(actions)}] {one}: {text}\n")
+            else:
+                sys.stdout.write(text + "\n")
+            if ok:
+                done += 1
+                maybe_notify_after_end_turn(player, state, ok)
+                continue
+            code = 1
+            if many:
+                rest = actions[index:]
+                sys.stdout.write(f"Stopped: action {index} ({one}) failed: {text}\n")
+                if rest:
+                    sys.stdout.write("Not run: " + "; ".join(rest) + "\n")
+            break
+        if many or code == 0:
             sys.stdout.write("\n")
-            sys.stdout.write(describe_state(state, crops, viewer=player))
-        return 0 if ok else 1
+            sys.stdout.write(_short_state(state, crops, player))
+    return code
+
+
+def _parse_look_args(args: list[str]):
+    """Split `look` flags into (options, error). Options: log, full, json."""
+    rest = []
+    opts = {"full": False, "json": False}
+    for a in args:
+        low = str(a).lower()
+        if low == "--full":
+            opts["full"] = True
+        elif low == "--json":
+            opts["json"] = True
+        elif low == "--short":
+            opts["full"] = False
+        else:
+            rest.append(a)
+    n, err = _parse_look_log(rest)
+    opts["log"] = n
+    return opts, err
+
+
+def _run_plan(player: str, text: str) -> int:
+    import aiplayer
+    from engine import load_rules
+    actions = aiplayer.split_actions(text)
+    if not actions:
+        sys.stderr.write('Usage: python3 cli.py plan "till 1 1; plant 1 1 turnip; water 1 1"\n')
+        return 2
+    with session(write=False) as (state, crops):
+        plan = aiplayer.plan_actions(state, crops, player, actions, load_rules())
+    sys.stdout.write(aiplayer.format_plan(plan, len(actions)))
+    return 0 if plan["valid"] else 1
 
 
 def _run_log(args: list[str]) -> int:
@@ -470,7 +539,7 @@ def main(argv: list[str] | None = None) -> int:
     cmd = args[0].lower()
     import saves
     # Live farm only: copy state.json into the permanent First Farm slot once.
-    if cmd in {"look", "do", "journal", "log", "recipes", "recipe", "fishbook", "saves", "new", "reset", "load", "rename", "export", "import"}:
+    if cmd in {"look", "rules", "map", "plan", "do", "journal", "log", "recipes", "recipe", "fishbook", "saves", "new", "reset", "load", "rename", "export", "import"}:
         saves.maybe_migrate_live()
     if cmd in {"saves", "save", "slots"}:
         sys.stdout.write(saves.format_slot_list())
@@ -493,12 +562,32 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(message + "\n")
         return 0 if ok else 1
     if cmd == "look":
-        log_lines, log_err = _parse_look_log(args[1:])
+        opts, log_err = _parse_look_args(args[1:])
         if log_err:
             sys.stderr.write(log_err + "\n")
             return 2
-        sys.stdout.write(look(viewer=player, log_lines=log_lines))
+        if opts["json"]:
+            import aiplayer
+            from engine import load_rules, load_state
+            from engine import load_crops as _lc
+            crops = _lc()
+            state = load_state(crops)
+            sys.stdout.write(aiplayer.state_json_text(state, crops, player, load_rules(), opts["log"]))
+            return 0
+        sys.stdout.write(look(viewer=player, log_lines=opts["log"], include_rules=opts["full"], extras=True))
         return 0
+    if cmd == "rules":
+        from describe import rules_text
+        with session(write=False) as (state, crops):
+            sys.stdout.write(rules_text(state, crops))
+        return 0
+    if cmd == "map":
+        import aiplayer
+        with session(write=False) as (state, _crops):
+            sys.stdout.write(aiplayer.world_map(state, player))
+        return 0
+    if cmd == "plan":
+        return _run_plan(player, " ".join(args[1:]).strip().strip("\"'"))
     if cmd == "settings":
         return _run_settings(args[1:])
     if cmd in {"recipes", "recipe"}:
