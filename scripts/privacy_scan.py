@@ -5,6 +5,7 @@ Run from the repository root (or anywhere):
 
     python3 scripts/privacy_scan.py            # scan files tracked by git (or every file if not a git repo)
     python3 scripts/privacy_scan.py --all      # scan every file under the tree, tracked or not
+    python3 scripts/privacy_scan.py --root DIR # scan another folder (e.g. an exported commit)
 
 It looks for things that must never be published: private names, home
 directory paths, e-mail addresses, IP addresses other than loopback,
@@ -198,7 +199,11 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--all", action="store_true", help="scan every file, not only git-tracked ones")
     ap.add_argument("--review", action="store_true", help="list every REVIEW hit, not just counts")
+    ap.add_argument("--root", help="folder to scan (default: this repository)")
     args = ap.parse_args(argv)
+    global ROOT
+    if args.root:
+        ROOT = Path(args.root).resolve()
 
     fails: list = []
     reviews: list = []
