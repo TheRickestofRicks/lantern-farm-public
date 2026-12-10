@@ -1376,7 +1376,7 @@ class ConfigAndMCP(unittest.TestCase):
         names = [t["name"] for t in listed["result"]["tools"]]
         self.assertEqual(
             names,
-            ["farm_look", "farm_do", "farm_end_turn", "farm_forecast", "farm_journal", "farm_recipes", "farm_saves", "farm_rules"],
+            ["farm_look", "farm_do", "farm_end_turn", "farm_forecast", "farm_journal", "farm_recipes", "farm_saves", "farm_plan", "farm_map", "farm_rules_text", "farm_rules"],
         )
         p1 = starting_player()
         called = mcp_server.handle_rpc({
@@ -1490,7 +1490,7 @@ class ConfigAndMCP(unittest.TestCase):
         names = [tool["name"] for tool in by_id[2]["result"]["tools"]]
         self.assertEqual(
             names,
-            ["farm_look", "farm_do", "farm_end_turn", "farm_forecast", "farm_journal", "farm_recipes", "farm_saves", "farm_rules"],
+            ["farm_look", "farm_do", "farm_end_turn", "farm_forecast", "farm_journal", "farm_recipes", "farm_saves", "farm_plan", "farm_map", "farm_rules_text", "farm_rules"],
         )
         self.assertEqual(proc.returncode, 0)
 
@@ -12689,6 +12689,10 @@ class Round2SnowPickaxeHomesickAndCombat(unittest.TestCase):
         # A fixed height on desktop, a minimum height only on narrow screens.
         self.assertRegex(html, r"header \{[^}]*height: 5rem;[^}]*overflow: hidden;")
         self.assertRegex(html, r"@media \(max-width: 800px\) \{\s*header \{ height: auto; min-height: 5rem;")
+        # The "Turn: <player>" info is gone from the top bar (the sidebar already says whose turn it is),
+        # while the autopass countdown, if any, still shows.
+        self.assertNotIn("Turn: <b>", html)
+        self.assertIn('autopassCountdownMarkup(data) ? "<span class=\'turn\'>"', html)
 
     def test_web_reports_and_saves_the_recent_log_length(self):
         import web
@@ -13370,13 +13374,13 @@ class ChestBuildingAndWindow(unittest.TestCase):
         row, col = CABIN_CHEST
         wood_tile = get_cabin_tile(self.state, row, col)
         self.assertEqual(wood_tile["chest_tier"], "wood")
-        self.assertEqual(sprite_key(wood_tile), "cabin_interior_chest")
+        self.assertEqual(sprite_key(wood_tile), "cabin_interior_chest_shelf")  # the wall shelf hangs behind the chest
         for tier in ("copper", "iron", "gold"):
             install_built_chest(self.state, self.rules, tier=tier)
             tile = get_cabin_tile(self.state, row, col)
             self.assertEqual(tile["chest_tier"], tier)
             key = sprite_key(tile)
-            self.assertEqual(key, f"cabin_interior_chest_{tier}")
+            self.assertEqual(key, f"cabin_interior_chest_{tier}_shelf")  # the wall shelf hangs behind the chest
             parsed = parse_sprite_key(key)
             self.assertEqual(parsed.get("tile"), "chest")
             self.assertEqual(parsed.get("tier"), tier)

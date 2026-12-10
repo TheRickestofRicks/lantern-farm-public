@@ -1138,6 +1138,19 @@ PAGE = r"""<!DOCTYPE html>
       text-align: center;
       pointer-events: none;
     }
+    .shelf-placard {
+      display: block;
+      margin-top: 0.2rem;
+      font-size: 0.66rem;
+      line-height: 1.2;
+      color: #f1dfb4;
+      background: rgba(90, 60, 30, 0.55);
+      border: 1px solid rgba(224, 164, 88, 0.5);
+      border-radius: 4px;
+      padding: 0.1rem 0.25rem;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
     .chest-cell.is-empty, .pack-cell.is-empty { opacity: 0.55; }
     .chest-cell.is-overflow { border-style: dashed; }
     .chest-cell.is-dragging, .pack-cell.is-dragging { opacity: 0.4; }
@@ -1457,6 +1470,7 @@ PAGE = r"""<!DOCTYPE html>
         <button class="btn primary" id="open-shop" type="button" hidden>Shop <kbd>S</kbd></button>
         <button class="btn" id="open-inventory" type="button">Inventory <kbd>I</kbd></button>
         <button class="btn" id="open-chest" type="button" hidden>Chest</button>
+        <button class="btn" id="open-shelf" type="button" hidden>Shelf</button>
         <button class="btn" id="open-table" type="button" hidden>Table</button>
         <button class="btn" id="open-kitchen" type="button" hidden>Kitchen</button>
         <button class="btn" id="open-journal" type="button">Journal <kbd>J</kbd></button>
@@ -1640,6 +1654,24 @@ PAGE = r"""<!DOCTYPE html>
       <h3 class="shop-section-title">Backpack</h3>
       <div id="pantry-pack-grid" class="chest-grid"></div>
       <p class="chest-help" id="pantry-help">Drag a full stack between the backpack and the pantry. The pantry holds food only: 12 slots, stacks of up to 8. Mice never count it and never eat it.</p>
+    </div>
+  </div>
+  <div id="shelf-modal" class="shop-modal" hidden>
+    <div class="shop-backdrop" id="shelf-backdrop"></div>
+    <div class="shop-dialog chest-dialog shelf-dialog" role="dialog" aria-modal="true" aria-labelledby="shelf-title">
+      <div class="shop-head">
+        <div class="chest-title-row">
+          <img id="shelf-title-icon" class="chest-title-icon" alt="" src="/static/packs/storybook/overlays/cabin_shelf.png">
+          <h2 id="shelf-title">Keepsake shelf</h2>
+        </div>
+        <button type="button" class="btn" id="shelf-close">Close</button>
+      </div>
+      <p class="chest-meta" id="shelf-meta">A free shelf on the wall behind the chest. Six slots, one keepsake each.</p>
+      <p class="chest-meta pantry-note" id="shelf-note" role="status" aria-live="polite"></p>
+      <div id="shelf-grid" class="chest-grid"></div>
+      <h3 class="shop-section-title">Backpack</h3>
+      <div id="shelf-pack-grid" class="chest-grid"></div>
+      <p class="chest-help" id="shelf-help">Drag a keepsake between the backpack and the shelf. Click a keepsake on the shelf to write its placard (what it is, and the story of it). Stand at the chest to use the shelf.</p>
     </div>
   </div>
   <div id="aurora-veil" class="aurora-veil" hidden aria-hidden="true">
@@ -2123,6 +2155,11 @@ PAGE = r"""<!DOCTYPE html>
           pantry = true;
           rest = rest.slice(0, -7);
         }
+        let shelf = false;
+        if (rest.length > 6 && rest.slice(-6) === "_shelf") {
+          shelf = true;
+          rest = rest.slice(0, -6);
+        }
         if (rest.length > 4 && rest.slice(-4) === "_lit") {
           fire = true;
           rest = rest.slice(0, -4);
@@ -2145,7 +2182,7 @@ PAGE = r"""<!DOCTYPE html>
           stage = "single";
         }
         const tiles = {floor: 1, bed: 1, chest: 1, table: 1, fireplace: 1, door: 1, kitchen: 1, stairs: 1, kotatsu: 1, kotatsu_cat: 1};
-        if (tiles[rest]) return {kind: "cabin_interior", tile: rest, fire: fire, tier: tier, stage: stage, floorKind: floorKind, pantry: pantry};
+        if (tiles[rest]) return {kind: "cabin_interior", tile: rest, fire: fire, tier: tier, stage: stage, floorKind: floorKind, pantry: pantry, shelf: shelf};
       }
       if (key.indexOf("cellar_interior_") === 0) {
         const rest = key.slice("cellar_interior_".length);
@@ -2381,7 +2418,13 @@ PAGE = r"""<!DOCTYPE html>
           }
           const f = (tierName && ov[tierName]) || ov[name] || ov["cabin_" + tile];
           if (!f) return null;
+          if (parsed.shelf && tile === "chest" && ov["cabin_shelf"]) {
+            layers.push("/static/packs/" + pack.id + "/" + ov["cabin_shelf"]);
+          }
           layers.push("/static/packs/" + pack.id + "/" + f);
+        } else if (parsed.shelf) {
+          const ov = pack.overlays || {};
+          if (ov["cabin_shelf"]) layers.push("/static/packs/" + pack.id + "/" + ov["cabin_shelf"]);
         }
         return layers;
       }
@@ -3499,13 +3542,14 @@ PAGE = r"""<!DOCTYPE html>
           moonIcon(moon.phase, moon.crescent_side) + " " + moonLabel + "</span>") : "") +
         timeStatMarkup(data) +
         "<span class='gold'><b>" + s.gold + "G</b></span>" +
-        "<span class='turn'>Turn: <b>" + displayName(current) + "</b>" + autopassCountdownMarkup(data) + "</span>" +
+        (autopassCountdownMarkup(data) ? "<span class='turn'>" + autopassCountdownMarkup(data) + "</span>" : "") +
         energyBits;
       renderBackpack(data);
       renderRecipeBook(data);
       renderFishBook(data);
       renderKitchen(data);
       renderPantry(data);
+      renderShelf(data);
       renderCraftingBook(data);
       renderPartnerAwayNotes(data);
       const endBtn = $("end-turn");
@@ -4583,6 +4627,7 @@ PAGE = r"""<!DOCTYPE html>
       if (!dialog || dialog.dataset.dragReady) return;
       dialog.dataset.dragReady = "1";
       const inPantry = dialog.classList.contains("pantry-dialog");
+      const inShelf = dialog.classList.contains("shelf-dialog");
       let start = null;
       let dragging = null;
       function slotFromCell(cell) {
@@ -4599,7 +4644,8 @@ PAGE = r"""<!DOCTYPE html>
         const live = lastData;
         const cell = ev.target.closest && ev.target.closest(".chest-cell, .pack-cell");
         if (!cell || !cell.dataset.item) return;
-        if (!live || !live.your_turn || !(inPantry ? pantryReachable(live) : live.at_chest)) return;
+        const reachable = inShelf ? !!(live && live.shelf && live.shelf.at_chest) : (inPantry ? pantryReachable(live) : live.at_chest);
+        if (!live || !live.your_turn || !reachable) return;
         if (ev.button && ev.button !== 0) return;
         start = { cell: cell, x: ev.clientX, y: ev.clientY, pointerId: ev.pointerId, slot: slotFromCell(cell) };
         try { cell.setPointerCapture(ev.pointerId); } catch (err) {}
@@ -4660,7 +4706,8 @@ PAGE = r"""<!DOCTYPE html>
           }
           return;
         }
-        if (!cancelled && !inPantry) showChestItemMenu(src, lastData);
+        if (!cancelled && inShelf) showShelfPlacardPrompt(src, lastData);
+        else if (!cancelled && !inPantry) showChestItemMenu(src, lastData);
       }
       dialog.addEventListener("pointerup", function (ev) { endPointer(ev, false); });
       dialog.addEventListener("pointercancel", function (ev) { endPointer(ev, true); });
@@ -6217,6 +6264,13 @@ PAGE = r"""<!DOCTYPE html>
           note.textContent = (pantryOpen && msg) ? msg : "";
           note.classList.toggle("bad", !ok);
         }
+        try {
+          const snote = $("shelf-note");
+          if (snote) {
+            snote.textContent = (shelfOpen && msg) ? msg : "";
+            snote.classList.toggle("bad", !ok);
+          }
+        } catch (err) {}
       } catch (err) {}
     }
 
@@ -7065,6 +7119,79 @@ PAGE = r"""<!DOCTYPE html>
       return Object.keys(kitchenPot).filter(function (id) { return kitchenPot[id] > 0; })
         .map(function (id) { return kitchenPot[id] + " " + id; }).join(" ");
     }
+
+    let shelfOpen = (new URLSearchParams(location.search).get("shelf") === "1");
+    function openShelf() {
+      shelfOpen = true;
+      const modal = $("shelf-modal");
+      if (modal) modal.hidden = false;
+      renderShelf(lastData);
+    }
+    function closeShelf() {
+      shelfOpen = false;
+      const modal = $("shelf-modal");
+      if (modal) modal.hidden = true;
+    }
+    function showShelfPlacardPrompt(cell, data) {
+      if (!cell || cell.dataset.store !== "shelf" || !cell.dataset.item) return;
+      if (!data || !data.your_turn || !(data.shelf && data.shelf.at_chest)) return;
+      const slot = ((data.shelf && data.shelf.slots) || [])[Number(cell.dataset.index) - 1] || {};
+      const text = window.prompt("Placard for this keepsake (leave empty to clear):", slot.placard || "");
+      if (text === null) return;
+      actCmd("shelf placard " + cell.dataset.index + (text.trim() ? (" " + text.trim()) : ""));
+    }
+    function renderShelf(data) {
+      data = data || {};
+      const modal = $("shelf-modal");
+      const sh = data.shelf || {};
+      const launch = $("open-shelf");
+      if (launch) {
+        launch.hidden = !sh.at_chest;
+        launch.disabled = !sh.at_chest;
+      }
+      if (shelfOpen && !sh.at_chest) { closeShelf(); return; }
+      if (modal) modal.hidden = !shelfOpen;
+      if (!shelfOpen) return;
+      const meta = $("shelf-meta");
+      const slots = sh.slots || [];
+      if (meta) {
+        const used = slots.filter(function (s) { return s && s.item; }).length;
+        meta.textContent = (sh.size || 6) + " slots · one keepsake each · " + used + " used · free, always on the wall behind the chest";
+        if (!sh.at_chest) meta.textContent += " · stand at the chest to use it";
+      }
+      const grid = $("shelf-grid");
+      if (grid) {
+        grid.innerHTML = "";
+        grid.style.gridTemplateColumns = "repeat(" + (sh.size || 6) + ", minmax(0, 1fr))";
+        for (let i = 0; i < (sh.size || 6); i++) {
+          const cell = document.createElement("div");
+          fillChestCell(cell, slots[i], "shelf", i + 1, data);
+          const slot = slots[i];
+          if (slot && slot.item) {
+            const card = document.createElement("span");
+            card.className = "shelf-placard";
+            const bits = [];
+            if (slot.placard) bits.push(slot.placard);
+            if (slot.placed_day != null) bits.push("placed by " + (slot.placed_by_name || "?") + ", Day " + slot.placed_day);
+            card.textContent = bits.join(" · ");
+            if (bits.length) cell.appendChild(card);
+          }
+          grid.appendChild(cell);
+        }
+      }
+      const packGrid = $("shelf-pack-grid");
+      if (packGrid) {
+        packGrid.innerHTML = "";
+        const pack = packSlotsOf(data);
+        packGrid.style.gridTemplateColumns = "repeat(" + Math.max(pack.length || 4, 4) + ", minmax(0, 1fr))";
+        for (let i = 0; i < pack.length; i++) {
+          const cell = document.createElement("div");
+          fillChestCell(cell, pack[i], "pack", i + 1, data);
+          packGrid.appendChild(cell);
+        }
+      }
+      bindChestDragOnce();
+    }
     let pantryOpen = (new URLSearchParams(location.search).get("pantry") === "1");
     function openPantry() {
       pantryOpen = true;
@@ -7443,6 +7570,10 @@ PAGE = r"""<!DOCTYPE html>
           cancelChestInteraction();
           return;
         }
+        if (shelfOpen) {
+          closeShelf();
+          return;
+        }
         if (settingsOpen) {
           closeSettings();
           return;
@@ -7791,6 +7922,12 @@ PAGE = r"""<!DOCTYPE html>
     if (closeChestBtn) closeChestBtn.addEventListener("click", function () { closeChest(); });
     const chestBackdrop = $("chest-backdrop");
     if (chestBackdrop) chestBackdrop.addEventListener("click", function () { closeChest(); });
+    const shelfBtn = $("open-shelf");
+    if (shelfBtn) shelfBtn.addEventListener("click", function () { openShelf(); });
+    const shelfClose = $("shelf-close");
+    if (shelfClose) shelfClose.addEventListener("click", function () { closeShelf(); });
+    const shelfBackdrop = $("shelf-backdrop");
+    if (shelfBackdrop) shelfBackdrop.addEventListener("click", function () { closeShelf(); });
     const pantryBtn = $("kitchen-pantry");
     if (pantryBtn) pantryBtn.addEventListener("click", function () { openPantry(); });
     const closePantryBtn = $("pantry-close");
@@ -8585,6 +8722,7 @@ def api_payload(
         "fish_book": __import__("fishing").book_pages(state, rules),
         "kitchen": __import__("kitchen").kitchen_payload(state, crops, rules, viewer),
         "pantry": __import__("pantry").public_pantry(state, viewer, rules),
+        "shelf": __import__("shelf").public_shelf(state, viewer, crops, rules),
         "at_pond": bool(viewer and __import__("fishing").at_pond(state, viewer)),
         "pond_note": __import__("fishing").pond_summary(state, viewer, rules),
         "fish_blocker": (__import__("fishing").fish_blocker(state, viewer, rules) if viewer else None),
