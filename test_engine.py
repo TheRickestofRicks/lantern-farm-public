@@ -21974,7 +21974,9 @@ class SoundEffectsWeb(unittest.TestCase):
 
     def test_audio_files_exist_and_are_small(self):
         import web
-        names = ["till", "water", "plant", "harvest", "chop", "mine", "cook", "eat", "coins", "sleep"]
+        names = ["till", "water", "plant", "harvest", "chop", "mine", "cook", "eat", "coins", "sleep",
+                 "step_wood", "step_dirt", "step_snow", "step_mud", "door", "slime_hit", "slime_squish",
+                 "slime_defeat", "unearth", "forage", "fire_start", "fire_loop", "sparkle"]
         for name in names:
             path = web.AUDIO_ROOT / f"{name}.mp3"
             self.assertTrue(path.is_file(), name)
@@ -22018,17 +22020,19 @@ class SoundEffectsWeb(unittest.TestCase):
         m = data["mapping"]
         expected = {
             "till": "till", "water": "water", "plant strawberry": "plant", "harvest": "harvest",
-            "pluck": "harvest", "forage": "harvest", "chop": "chop", "mine": "mine",
+            "pluck": "harvest", "forage": "forage", "chop": "chop", "mine": "mine",
             "cook soup": "cook", "eat bread": "eat", "sell 1": "coins", "buy seeds": "coins",
-            "end turn": "sleep", "pass turn": "sleep", "rest": "sleep", "unearth": "till",
+            "end turn": "sleep", "pass turn": "sleep", "rest": "sleep", "unearth": "unearth",
             "dig worms": "till", "move 1 1": None, "look": None, "fish": None,
+            "enter cabin": "door", "leave cabin": "door", "enter cellar": "door", "leave cellar": "door",
+            "enter mine": None, "fuel fireplace": "fire_start", "fuel stove": None, "strike": "slime_hit",
         }
         for cmd, sound in expected.items():
             self.assertEqual(m.get(cmd), sound, cmd)
         self.assertEqual(data["tillPlayed"], ["till"])
         self.assertAlmostEqual(data["tillVolume"], 0.3)
         self.assertEqual(data["failedPlayed"], [])
-        self.assertEqual(data["progressPlayed"], ["sleep", "sleep"])
+        self.assertEqual(data["progressPlayed"], ["step_dirt", "sparkle", "sparkle"])
         self.assertEqual(data["mutedStored"], "0")
         self.assertEqual(data["mutedToggle"], "false")
         self.assertFalse(data["mutedBox"])
@@ -22039,6 +22043,33 @@ class SoundEffectsWeb(unittest.TestCase):
         self.assertEqual(data["reloadToggle"], "false")
         self.assertEqual(data["reloadSlider"], "60")
         self.assertFalse(data["brokenThrew"])
+        st = data["steps"]
+        self.assertEqual(st["cabin"], "step_wood")
+        self.assertEqual(st["cellar"], "step_dirt")
+        self.assertEqual(st["mine"], "step_dirt")
+        self.assertEqual(st["farmSun"], "step_dirt")
+        self.assertEqual(st["farmSnow"], "step_snow")
+        self.assertEqual(st["farmWinter"], "step_snow")
+        self.assertEqual(st["farmRain"], "step_mud")
+        self.assertEqual(st["hillsStorm"], "step_mud")
+        self.assertEqual(st["townDry"], "step_dirt")
+        th = data["stepThrottle"]
+        self.assertTrue(th["first"])
+        self.assertFalse(th["second"])
+        self.assertTrue(th["third"])
+        self.assertEqual(th["names"], ["step_dirt", "step_dirt"])
+        self.assertEqual(th["volumes"], [0.42, 0.42])
+        self.assertTrue(th["ratesVary"])
+        self.assertEqual(data["slime"]["hit"], [["slime_hit", 0]])
+        self.assertEqual(data["slime"]["squish"], [["slime_hit", 0], ["slime_squish", 260]])
+        self.assertEqual(data["slime"]["defeat"], [["slime_hit", 0], ["slime_defeat", 240]])
+        fire = data["fire"]
+        self.assertTrue(fire["startedLoop"])
+        self.assertAlmostEqual(fire["volume"], 0.2)
+        self.assertTrue(fire["notRestarted"])
+        self.assertTrue(fire["pausedUnlit"])
+        self.assertTrue(fire["pausedOutside"])
+        self.assertTrue(fire["pausedMuted"])
 
 
 if __name__ == "__main__":

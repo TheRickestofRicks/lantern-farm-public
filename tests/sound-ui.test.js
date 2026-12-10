@@ -17,8 +17,12 @@ function installAudio(window, broken) {
     this.src = src;
     this.volume = 1;
     this.preload = "";
+    this.loop = false;
+    this.paused = true;
+    this.playbackRate = 1;
     this._listeners = {};
   }
+  FakeAudio.prototype.pause = function () { this.paused = true; };
   FakeAudio.prototype.addEventListener = function (type, fn) { this._listeners[type] = fn; };
   FakeAudio.prototype.cloneNode = function () {
     const copy = new FakeAudio(this.src);
@@ -27,7 +31,8 @@ function installAudio(window, broken) {
   };
   FakeAudio.prototype.play = function () {
     if (broken) return Promise.reject(new Error("NotAllowedError"));
-    played.push({ src: this.src, volume: this.volume });
+    this.paused = false;
+    played.push({ src: this.src, volume: this.volume, loop: this.loop, rate: this.playbackRate });
     return Promise.resolve();
   };
   window.Audio = FakeAudio;
@@ -89,7 +94,9 @@ const names = () => played.map((p) => p.src.replace(/^.*\/static\/audio\//, "").
   out.mapping = {};
   for (const cmd of ["till", "water", "plant strawberry", "harvest", "pluck", "forage", "chop", "mine",
                      "cook soup", "eat bread", "sell 1", "buy seeds", "end turn", "pass turn", "rest",
-                     "unearth", "dig worms", "move 1 1", "look", "fish"]) {
+                     "unearth", "dig worms", "move 1 1", "look", "fish",
+                     "enter cabin", "leave cabin", "enter cellar", "leave cellar", "enter mine",
+                     "fuel fireplace", "fuel stove", "strike"]) {
     out.mapping[cmd] = win.soundForCommand(cmd);
   }
 
@@ -155,6 +162,58 @@ const names = () => played.map((p) => p.src.replace(/^.*\/static\/audio\//, "").
   await pause(30);
   out.brokenThrew = threw;
   out.brokenToast = dom3.window.document.getElementById("toast").textContent;
+
+  // 4. Batch 2: footsteps by area, weather and season; throttled; slime fights; fireplace loop.
+  const PL = win.eval("PLAYER");
+  const at = (area, weather, season) => {
+    const players = {};
+    players[PL] = { row: 2, col: 2, area: area };
+    return { players: players, state: { weather: weather, season: season, players: players } };
+  };
+  out.steps = {
+    cabin: win.stepSoundFor(at("cabin", "snow", "winter")),
+    cellar: win.stepSoundFor(at("cellar", "rain", "spring")),
+    mine: win.stepSoundFor(at("mine", "snow", "winter")),
+    farmSun: win.stepSoundFor(at("farm", "sun", "summer")),
+    farmSnow: win.stepSoundFor(at("farm", "snow", "autumn")),
+    farmWinter: win.stepSoundFor(at("farm", "sun", "winter")),
+    farmRain: win.stepSoundFor(at("farm", "rain", "spring")),
+    hillsStorm: win.stepSoundFor(at("hills", "storm", "summer")),
+    townDry: win.stepSoundFor(at("town", "cloud", "autumn")),
+  };
+  win.eval("soundOn = true; lastStepAt = 0;");
+  played.length = 0;
+  const d = at("farm", "sun", "summer");
+  const first = win.playFootstep(d);
+  const second = win.playFootstep(d);
+  await pause(260);
+  const third = win.playFootstep(d);
+  out.stepThrottle = { first: first, second: second, third: third, count: names().length, names: names(),
+                       volumes: played.map((p) => Number(p.volume.toFixed(2))),
+                       ratesVary: played.every((p) => p.rate >= 0.94 && p.rate <= 1.06) };
+  out.slime = {
+    hit: win.slimeSounds("Rick strikes the green slime (2 damage, 1 HP left)."),
+    squish: win.slimeSounds("Lumen strikes the green slime (1 damage, 2 HP left) and takes 3 HP (7/10)."),
+    defeat: win.slimeSounds("Rick strikes the green slime and defeats it, gaining a goo."),
+  };
+  played.length = 0;
+  win.eval("soundVolume = 0.4;");
+  win.syncAmbient({ in_cabin_interior: true, fireplace_fueled: true });
+  const fireOn = played.filter((p) => /fire_loop/.test(p.src));
+  win.syncAmbient({ in_cabin_interior: true, fireplace_fueled: true });
+  const fireAgain = played.filter((p) => /fire_loop/.test(p.src)).length;
+  win.syncAmbient({ in_cabin_interior: true, fireplace_fueled: false });
+  const pausedUnlit = win.eval("fireAudio.paused");
+  win.syncAmbient({ in_cabin_interior: true, fireplace_fueled: true });
+  win.syncAmbient({ in_cabin_interior: false, fireplace_fueled: true });
+  const pausedOutside = win.eval("fireAudio.paused");
+  out.fire = { startedLoop: fireOn.length === 1 && fireOn[0].loop === true, volume: fireOn.length ? Number(fireOn[0].volume.toFixed(2)) : null,
+               notRestarted: fireAgain === 1, pausedUnlit: pausedUnlit, pausedOutside: pausedOutside };
+  // Muted: the fire stays silent.
+  win.eval("soundOn = false;");
+  win.syncAmbient({ in_cabin_interior: true, fireplace_fueled: true });
+  out.fire.pausedMuted = win.eval("fireAudio.paused");
+  win.eval("soundOn = true;");
 
   process.stdout.write(JSON.stringify(out));
   process.exit(0);

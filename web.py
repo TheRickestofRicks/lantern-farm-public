@@ -1384,6 +1384,7 @@ PAGE = r"""<!DOCTYPE html>
     <div class="header-right">
       <div class="status" id="status">Loading the farm…</div>
       <button class="btn sound-toggle" id="sound-toggle" type="button" aria-pressed="true" title="Sound effects on this device">&#128266; Sound</button>
+      <button class="btn sound-toggle" id="music-toggle" type="button" aria-pressed="true" title="Music on this device">&#127925; Music</button>
       <button class="btn" id="open-settings" type="button">Settings</button>
     </div>
   </header>
@@ -1714,7 +1715,19 @@ PAGE = r"""<!DOCTYPE html>
             <label for="sound-volume">Volume</label>
             <span class="sound-volume-wrap"><input type="range" id="sound-volume" min="0" max="100" step="5" value="30"> <span id="sound-volume-label">30%</span></span>
           </div>
-          <p class="settings-help">Quiet, cozy sounds for your own actions on this device (tilling, watering, harvesting, selling and so on). Sounds are on and quiet by default. This only changes this browser, and the speaker button at the top mutes or unmutes too.</p>
+          <p class="settings-help">Quiet, cozy sounds for your own actions on this device (tilling, watering, harvesting, walking, selling and so on). Sounds are on and quiet by default. This only changes this browser, and the speaker button at the top mutes or unmutes too.</p>
+        </fieldset>
+        <fieldset id="music-fieldset">
+          <legend>Music</legend>
+          <label>
+            <input type="checkbox" id="music-enabled" name="music-enabled" checked>
+            Music
+          </label>
+          <div class="settings-row">
+            <label for="music-volume">Music volume</label>
+            <span class="sound-volume-wrap"><input type="range" id="music-volume" min="0" max="100" step="5" value="25"> <span id="music-volume-label">25%</span></span>
+          </div>
+          <p class="settings-help">Soft instrumental themes for the farm, the hills, the mine and the town. A track plays now and then, with quiet minutes in between, and a short sting marks sunrise and sunset. Music starts after your first click or key press, is separate from the sound effects, and is remembered in this browser.</p>
         </fieldset>
         <fieldset id="streamer-fieldset">
           <legend>Privacy</legend>
@@ -3336,6 +3349,7 @@ PAGE = r"""<!DOCTYPE html>
     }
     function render(data) {
       lastData = data;
+      try { syncAmbient(data); } catch (err) {}
       // The tile cursor belongs to one map; when the view changes area (cabin to farm, a new
       // mine floor) clear it so it falls back to your own tile.
       const viewKey = currentArea(data) + ":" + ((data && data.view_floor) || "");
@@ -5573,21 +5587,39 @@ PAGE = r"""<!DOCTYPE html>
       cook: "/static/audio/cook.mp3",
       eat: "/static/audio/eat.mp3",
       coins: "/static/audio/coins.mp3",
-      sleep: "/static/audio/sleep.mp3"
+      sleep: "/static/audio/sleep.mp3",
+      step_wood: "/static/audio/step_wood.mp3",
+      step_dirt: "/static/audio/step_dirt.mp3",
+      step_snow: "/static/audio/step_snow.mp3",
+      step_mud: "/static/audio/step_mud.mp3",
+      door: "/static/audio/door.mp3",
+      slime_hit: "/static/audio/slime_hit.mp3",
+      slime_squish: "/static/audio/slime_squish.mp3",
+      slime_defeat: "/static/audio/slime_defeat.mp3",
+      unearth: "/static/audio/unearth.mp3",
+      forage: "/static/audio/forage.mp3",
+      fire_start: "/static/audio/fire_start.mp3",
+      fire_loop: "/static/audio/fire_loop.mp3",
+      sparkle: "/static/audio/sparkle.mp3"
     };
     // First word of the command -> sound. Anything not listed is silent.
     const SOUND_VERBS = {
-      till: "till", unearth: "till", dig: "till",
+      till: "till", unearth: "unearth", dig: "till",
       water: "water",
       plant: "plant", fertilize: "plant",
-      harvest: "harvest", pluck: "harvest", forage: "harvest",
+      harvest: "harvest", pluck: "harvest", forage: "forage",
       chop: "chop",
       mine: "mine",
       cook: "cook",
       eat: "eat", drink: "eat",
       sell: "coins", buy: "coins",
-      end: "sleep", pass: "sleep", sleep: "sleep", rest: "sleep"
+      end: "sleep", pass: "sleep", sleep: "sleep", rest: "sleep",
+      strike: "slime_hit"
     };
+    const STEP_MIN_MS = 220;
+    let lastStepAt = 0;
+    let userGesture = false;
+    let fireAudio = null;
     let soundOn = true;
     let soundVolume = SOUND_DEFAULT_VOLUME;
     const soundCache = {};
@@ -5623,6 +5655,7 @@ PAGE = r"""<!DOCTYPE html>
       soundOn = !!on;
       try { localStorage.setItem(SOUND_ON_STORAGE, soundOn ? "1" : "0"); } catch (err) {}
       syncSoundControls();
+      syncAmbient();
     }
 
     function setSoundVolume(v) {
@@ -5631,11 +5664,24 @@ PAGE = r"""<!DOCTYPE html>
       soundVolume = Math.max(0, Math.min(1, n));
       try { localStorage.setItem(SOUND_VOLUME_STORAGE, String(soundVolume)); } catch (err) {}
       syncSoundControls();
+      syncAmbient();
+    }
+
+    function onFirstGesture() {
+      if (userGesture) return;
+      userGesture = true;
+      ["pointerdown", "keydown", "touchstart"].forEach(function (type) {
+        document.removeEventListener(type, onFirstGesture, true);
+      });
+      try { syncAmbient(); } catch (err) {}
     }
 
     function initSoundControls() {
       loadSoundSettings();
       syncSoundControls();
+      ["pointerdown", "keydown", "touchstart"].forEach(function (type) {
+        document.addEventListener(type, onFirstGesture, true);
+      });
       const toggle = $("sound-toggle");
       if (toggle) toggle.addEventListener("click", function () {
         setSoundOn(!soundOn);
@@ -5652,7 +5698,7 @@ PAGE = r"""<!DOCTYPE html>
       });
     }
 
-    function playSound(name) {
+    function playSound(name, opts) {
       try {
         if (!soundOn || soundVolume <= 0) return false;
         const src = SOUND_FILES[name];
@@ -5666,7 +5712,10 @@ PAGE = r"""<!DOCTYPE html>
           soundCache[name] = base;
         }
         const node = base.cloneNode(true);
-        node.volume = soundVolume;
+        node.volume = Math.max(0, Math.min(1, soundVolume * ((opts && opts.gain) || 1)));
+        if (opts && opts.rate) {
+          try { node.playbackRate = opts.rate[0] + Math.random() * (opts.rate[1] - opts.rate[0]); } catch (err) {}
+        }
         const started = node.play();
         if (started && typeof started.catch === "function") started.catch(function () {});
         return true;
@@ -5676,8 +5725,48 @@ PAGE = r"""<!DOCTYPE html>
     }
 
     function soundForCommand(command) {
-      const verb = String(command || "").trim().toLowerCase().split(/\s+/)[0] || "";
+      const words = String(command || "").trim().toLowerCase().split(/\s+/);
+      const verb = words[0] || "";
+      if ((verb === "enter" || verb === "leave") && (words[1] === "cabin" || words[1] === "cellar")) return "door";
+      if ((verb === "fuel" || verb === "load") && words.indexOf("fireplace") > 0) return "fire_start";
       return SOUND_VERBS[verb] || null;
+    }
+
+    function stepSoundFor(data) {
+      const stand = standingFrom(data) || {};
+      const area = stand.area || "farm";
+      const st = (data && data.state) || {};
+      if (area === "cabin") return "step_wood";
+      if (area === "cellar" || area === "mine") return "step_dirt";
+      if (st.weather === "snow" || st.season === "winter") return "step_snow";
+      if (st.weather === "rain" || st.weather === "storm") return "step_mud";
+      return "step_dirt";
+    }
+
+    function isMoveCommand(command) {
+      const verb = String(command || "").trim().toLowerCase().split(/\s+/)[0] || "";
+      return verb === "move" || verb === "go" || verb === "walk";
+    }
+
+    // Footsteps are throttled so a held arrow key or a long click-to-walk is not spammy.
+    function playFootstep(data) {
+      try {
+        const now = Date.now();
+        if (now - lastStepAt < STEP_MIN_MS) return false;
+        lastStepAt = now;
+        return playSound(stepSoundFor(data), {gain: 0.7, rate: [0.94, 1.06]});
+      } catch (err) {
+        return false;
+      }
+    }
+
+    // Slime fights: a hit, then the slime's reaction. Decided from the game's own message.
+    function slimeSounds(message) {
+      const text = String(message || "").toLowerCase();
+      const out = [["slime_hit", 0]];
+      if (text.indexOf("defeats it") >= 0) out.push(["slime_defeat", 240]);
+      else if (/takes \d+ hp/.test(text)) out.push(["slime_squish", 260]);
+      return out;
     }
 
     function skillLevels(data) {
@@ -5708,11 +5797,48 @@ PAGE = r"""<!DOCTYPE html>
     // Called only after your own action came back ok. Polls (the partner's moves) stay silent.
     function playActionSounds(command, before, after) {
       try {
-        const name = soundForCommand(command);
-        if (name) playSound(name);
+        const verb = String(command || "").trim().toLowerCase().split(/\s+/)[0] || "";
+        let played = null;
+        if (isMoveCommand(command)) {
+          playFootstep(after);
+          played = "step";
+        } else if (verb === "strike") {
+          slimeSounds(after && after.message).forEach(function (item) {
+            if (item[1] > 0) setTimeout(function () { playSound(item[0]); }, item[1]);
+            else playSound(item[0]);
+          });
+          played = "slime";
+        } else {
+          played = soundForCommand(command);
+          if (played) playSound(played);
+        }
         if (progressHappened(before, after)) {
-          if (name) setTimeout(function () { playSound("sleep"); }, 450);
-          else playSound("sleep");
+          if (played && played !== "step") setTimeout(function () { playSound("sparkle"); }, 450);
+          else playSound("sparkle");
+        }
+      } catch (err) {}
+    }
+
+    // The fireplace crackles quietly while you are inside the cabin and the fire is lit.
+    function syncAmbient(data) {
+      try {
+        data = data || lastData;
+        const want = !!(soundOn && soundVolume > 0 && data && data.in_cabin_interior && data.fireplace_fueled
+                        && !soundBroken.fire_loop && typeof window.Audio === "function");
+        if (!want) {
+          if (fireAudio && !fireAudio.paused) fireAudio.pause();
+          return;
+        }
+        if (!fireAudio) {
+          fireAudio = new window.Audio(SOUND_FILES.fire_loop);
+          fireAudio.loop = true;
+          fireAudio.preload = "auto";
+          fireAudio.addEventListener("error", function () { soundBroken.fire_loop = true; });
+        }
+        fireAudio.volume = Math.max(0, Math.min(1, soundVolume * 0.5));
+        if (fireAudio.paused) {
+          const started = fireAudio.play();
+          if (started && typeof started.catch === "function") started.catch(function () {});
         }
       } catch (err) {}
     }
@@ -8127,13 +8253,13 @@ def run_autopass_if_due(path=None, notify: bool = True):
 
 
 AUDIO_ROOT = Path(__file__).resolve().parent / "static" / "audio"
-AUDIO_NAME_RE = re.compile(r"^[a-z0-9_-]+\.mp3$")
+AUDIO_NAME_RE = re.compile(r"^(music/)?[a-z0-9_-]+\.mp3$")
 
 
 def safe_audio_file(url_path: str):
     """Resolve a ``/static/audio/<name>.mp3`` URL to a sound file, or None.
 
-    Only plain lowercase names directly inside static/audio/ are served.
+    Only plain lowercase names inside static/audio/ (and its music/ folder) are served.
     """
     prefix = "/static/audio/"
     if not (url_path or "").startswith(prefix):
