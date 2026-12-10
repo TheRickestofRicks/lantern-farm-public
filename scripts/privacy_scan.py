@@ -74,6 +74,7 @@ FORBIDDEN_PATHS = [
         r"(^|/)state\.json$", r"(^|/)saves/", r"(^|/)backups/", r"(^|/)local/",
         r"\.log$", r"(^|/)web\.pid$", r"(^|/)journal-archive\.json$",
         r"(^|/)agent-tools/", r"(^|/)sources/originals/",
+        r"(^|/)personal/", r"(^|/)web_tokens",
     )
 ]
 

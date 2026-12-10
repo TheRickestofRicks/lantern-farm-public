@@ -31,6 +31,8 @@ import config as _config
 _TEST_CONFIG = json.loads(_config.EXAMPLE_PATH.read_text(encoding="utf-8"))
 _TEST_CONFIG["players"][0]["name"] = "Ada"
 _TEST_CONFIG["players"][1]["name"] = "Bram"
+# The ring tests exercise the optional Promise Ring feature (off by default).
+_TEST_CONFIG["features"] = {"promise_rings": True}
 _config._cache = _TEST_CONFIG
 
 from config import display_name, player_ids, starting_player as config_starting_player

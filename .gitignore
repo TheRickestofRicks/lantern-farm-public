@@ -3,6 +3,7 @@ __pycache__/
 .state.lock
 state.json.tmp
 web.log
+*.log
 web.pid
 .DS_Store
 .venv/
@@ -16,3 +17,6 @@ local/
 journal-archive.json
 # Named farm slots (state, metadata, per-slot journal).
 saves/
+# The private overlay: our saves, config, notes and art overrides (see docs/PERSONAL_OVERLAY.md).
+personal/
+*.tmp

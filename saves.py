@@ -57,7 +57,7 @@ def now_iso() -> str:
 
 def is_live_tree() -> bool:
     engine = _engine()
-    return Path(engine.STATE_PATH).resolve() == (engine.ROOT / "state.json").resolve()
+    return Path(engine.STATE_PATH).resolve() == (engine.DATA_DIR / "state.json").resolve()
 
 
 def current_slot_id() -> str | None:
@@ -259,7 +259,7 @@ def format_slot_list(slots: list[dict] | None = None) -> str:
 
 def _copy_journal_into(slot_id: str, source: Path | None = None) -> None:
     engine = _engine()
-    src = source or (engine.ROOT / "local" / "journal-archive.json")
+    src = source or (engine.DATA_DIR / "local" / "journal-archive.json")
     dest = slot_journal_path(slot_id)
     if dest.is_file() or not src.is_file():
         return
@@ -280,7 +280,7 @@ def migrate_legacy_state(*, backup: bool = False) -> str | None:
         return None
     if backup:
         stamp = datetime.now().astimezone().strftime("%Y%m%d-%H%M%S")
-        base = engine.ROOT / "backups" if is_live_tree() else data_dir() / "backups"
+        base = engine.DATA_DIR / "backups" if is_live_tree() else data_dir() / "backups"
         dest = base / f"before-save-slots-{stamp}"
         try:
             dest.mkdir(parents=True, exist_ok=True)

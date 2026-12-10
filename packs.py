@@ -416,6 +416,11 @@ def safe_pack_file(url_path: str) -> Path | None:
     # Windows-style separators and empty parts are not allowed.
     if "\\" in rel or "//" in rel or "\x00" in rel:
         return None
+    from personal import art_override
+
+    override = art_override(rel)
+    if override is not None and (PACKS_ROOT / rel).suffix.lower() == ".png":
+        return override
     candidate = (PACKS_ROOT / rel).resolve()
     try:
         candidate.relative_to(PACKS_ROOT.resolve())

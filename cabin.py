@@ -16,6 +16,12 @@ players on that tile (and Promise Rings).
 
 from __future__ import annotations
 
+
+def _rings_on() -> bool:
+    from config import promise_rings_enabled
+
+    return promise_rings_enabled()
+
 CABIN_ROWS = 3
 CABIN_COLS = 3
 
@@ -247,12 +253,13 @@ def describe_cabin_tile(state: dict, row: int, col: int) -> str:
         if bed_is_single(state):
             body = (
                 f"{place} — two single beds side by side. Ending your turn anywhere "
-                "inside is still cabin sleep. Upgrade to a double bed (8 wood) to sleep close."
+                "inside is still cabin sleep. Upgrade to a double bed (8 wood)"
+                + (" to sleep close." if _rings_on() else ".")
             )
         elif bed_is_double(state):
             body = (
-                f"{place} — a double bed. Ending your turn anywhere inside is still cabin sleep. "
-                "Sleeping close needs Promise Rings and both of you in this bed."
+                f"{place} — a double bed. Ending your turn anywhere inside is still cabin sleep."
+                + (" Sleeping close needs Promise Rings and both of you in this bed." if _rings_on() else "")
             )
         else:
             body = (
@@ -265,8 +272,9 @@ def describe_cabin_tile(state: dict, row: int, col: int) -> str:
         if table_is_upgraded(state):
             body = (
                 f"{place} — the Creation Table. Craft runestones here any day; "
-                "on an aurora night you can enchant a pickaxe or boots, or carve a Promise Ring pair "
-                "with your partner; on a new moon night you can carve a ring of self-reliance."
+                "on an aurora night you can enchant a pickaxe or boots"
+                + (", or carve a Promise Ring pair with your partner" if _rings_on() else "")
+                + "; on a new moon night you can carve a ring of self-reliance."
             )
         else:
             body = (

@@ -8,6 +8,12 @@ bed_kind to "single". Sleeping close needs both players on a double bed
 
 from __future__ import annotations
 
+
+def _rings_on() -> bool:
+    from config import promise_rings_enabled
+
+    return promise_rings_enabled()
+
 BED_KIND_KEY = "bed_kind"
 KIND_SINGLE = "single"
 KIND_DOUBLE = "double"
@@ -209,8 +215,9 @@ def upgrade_bed(state: dict, player: str, rules: dict | None = None, crops=None)
     _pay_pack_cost(state, player, cost, rules)
     install_double_bed(state)
     msg = (
-        f"{display_name(player)} builds a double bed in place of the singles. "
-        "Sleeping close needs Promise Rings and both of you in this bed."
+        f"{display_name(player)} builds a double bed in place of the singles."
+        + (" Sleeping close needs Promise Rings and both of you in this bed."
+           if _rings_on() else "")
     )
     log_append(state, msg, player)
     return True, msg

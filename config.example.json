@@ -39,12 +39,12 @@
   "flavor": {
     "intro_log": "A small farm. The cabin lantern in the top-right is already lit.",
     "rain": "Rain falls over the farm. Every plot is watered.",
-    "snow": "Snow settles on the farm. The soil stays wet, but crops don\u2019t grow today.",
+    "snow": "Snow settles on the farm. The soil stays wet, but crops don’t grow today.",
     "clear": "A clear day dawns over the farm.",
     "cabin": "the cabin. A warm lantern glows in the window.",
     "cabin_short": "the cabin, lantern lit in the window.",
-    "title_line": "Lantern Farm  \ud83c\udfee",
-    "new_farm": "A new farm is ready \u2014 day 1, spring, {starter}'s turn.",
+    "title_line": "Lantern Farm  🏮",
+    "new_farm": "A new farm is ready — day 1, spring, {starter}'s turn.",
     "note_placeholder": "Note for {other} (optional)",
     "text_view_summary": "Text view (the same one the other player reads)",
     "web_footer": "The pictures come from the same JSON state as the text view. This page plays as {web_player}. {cli_player} uses the command line. When someone acts from the CLI, this page updates on its own. Ending your turn hands the farm to the other player; the day advances when you both have ended your turn.",
@@ -70,5 +70,8 @@
   "web_tokens": {
     "player1": "",
     "player2": ""
+  },
+  "features": {
+    "promise_rings": false
   }
 }

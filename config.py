@@ -14,7 +14,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 EXAMPLE_PATH = ROOT / "config.example.json"
-LOCAL_PATH = ROOT / "config.local.json"
+# personal/config.local.json when the private overlay folder exists (see personal.py).
+from personal import config_local_path as _config_local_path
+
+LOCAL_PATH = _config_local_path()
 
 _cache: dict | None = None
 
@@ -38,6 +41,21 @@ def load_config(force: bool = False) -> dict:
         data = _deep_merge(data, json.loads(LOCAL_PATH.read_text(encoding="utf-8")))
     _cache = data
     return data
+
+
+def feature(name: str) -> bool:
+    """An optional feature switch from config `features` (off unless set true).
+
+    `promise_rings`: the Promise Ring pair, Ringbearer's Call, ring anniversaries
+    and the sleeping-close bonus. Off in the public defaults; the private
+    overlay (personal/config.local.json) turns it on.
+    """
+    raw = (load_config().get("features") or {}).get(name)
+    return raw is True or str(raw).strip().lower() in {"1", "true", "yes", "on"}
+
+
+def promise_rings_enabled() -> bool:
+    return feature("promise_rings")
 
 
 def players() -> list[dict]:

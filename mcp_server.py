@@ -45,7 +45,9 @@ from engine import (
 from hey_notify import maybe_notify_after_end_turn
 from config import display_name, players_public, title
 
-ENV_PATH = ROOT / "mcp.env"
+from personal import mcp_env_path as _mcp_env_path
+
+ENV_PATH = _mcp_env_path()  # personal/mcp.env when the overlay folder exists
 HTTP_HOST = "127.0.0.1"
 HTTP_PORT_DEFAULT = 8791
 PROTOCOL_VERSION = "2025-03-26"

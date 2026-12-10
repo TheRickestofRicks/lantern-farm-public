@@ -501,6 +501,8 @@ LEGACY_ITEM_IDS["grilled_fish"] = TIER_DISH["protein"]["grilled"]
 LEGACY_ITEM_IDS["fish_chowder"] = TIER_DISH["protein"]["chowder"]
 LEGACY_ITEM_IDS["sashimi"] = TIER_DISH["protein"]["sashimi"]
 LEGACY_ITEM_IDS["wild_onion_soup"] = "onion_soup"
+# The spring wildflower was renamed for the public release.
+LEGACY_ITEM_IDS["prairie_crocus"] = "pasque_flower"
 
 
 # Cultivated strawberries that can stand in for strawberry_jam's `berries`

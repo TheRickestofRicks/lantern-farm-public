@@ -15,8 +15,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 CROPS_PATH = ROOT / "crops.json"
 RULES_PATH = ROOT / "rules.json"
-STATE_PATH = ROOT / "state.json"
-LOCK_PATH = ROOT / ".state.lock"
+# Saves live in the private overlay folder (personal/) when it exists, else here.
+from personal import data_dir as _data_dir
+
+DATA_DIR = _data_dir()
+STATE_PATH = DATA_DIR / "state.json"
+LOCK_PATH = DATA_DIR / ".state.lock"
 
 SEASONS = ["spring", "summer", "autumn", "winter"]
 ROWS = 3
@@ -34,7 +38,7 @@ TURN_ORDERS = (TURN_ORDER_ALTERNATING, TURN_ORDER_AI_FIRST, TURN_ORDER_HUMAN_FIR
 NOTE_MIN = 100
 NOTE_HARD_MAX = 1000
 RECENT_NOTE_COUNT = 15
-JOURNAL_ARCHIVE_PATH = ROOT / "local" / "journal-archive.json"
+JOURNAL_ARCHIVE_PATH = DATA_DIR / "local" / "journal-archive.json"
 _LEAVES_A_NOTE = re.compile(r"^(.*) leaves a note:\s*(.*)$", re.DOTALL)
 SEASON_ALIASES = {
     "spring": "spring",
@@ -1582,7 +1586,7 @@ def _player_name_map() -> dict[str, str]:
 
 def journal_archive_path() -> Path:
     explicit = Path(JOURNAL_ARCHIVE_PATH)
-    default = ROOT / "local" / "journal-archive.json"
+    default = DATA_DIR / "local" / "journal-archive.json"
     if explicit.resolve() != default.resolve():
         return explicit
     try:
@@ -3379,6 +3383,10 @@ def migrate_renamed_items(state: dict, rules: dict | None = None) -> bool:
             item = node.get("item")
             if isinstance(item, str) and item in LEGACY_ITEM_IDS:
                 node["item"] = LEGACY_ITEM_IDS[item]
+                changed = True
+            # Forage on a hills tile names its kind (the renamed wildflower).
+            if node.get("kind") == "prairie_crocus":
+                node["kind"] = "pasque_flower"
                 changed = True
             for key in [k for k in node if k in LEGACY_ITEM_IDS]:
                 value = node[key]
@@ -8011,7 +8019,9 @@ def legal_actions(
         actions.extend(legal_wear_remove_actions(state, actor, rules))
         actions.extend(legal_give_actions(state, actor, rules, crops))
         from rings import call_blocker, call_energy
-        if energy >= call_energy(rules) and call_blocker(state, actor, rules) is None:
+        from config import promise_rings_enabled
+        if (promise_rings_enabled() and energy >= call_energy(rules)
+                and call_blocker(state, actor, rules) is None):
             actions.append("call ringbearer")
     if player_at_cabin_tile(state, actor, "chest"):
         from inventory import pack_space_for, ground_counts, player_ground_place, ground_of
@@ -9431,8 +9441,13 @@ def _do_action_core(
             promise_energy, self_reliance_energy,
         )
         from gear import PROMISE_RING
+        from config import promise_rings_enabled
         which = normalize_ring_request(args)
+        if which == PROMISE_RING and not promise_rings_enabled():
+            which = None
         if which is None:
+            if not promise_rings_enabled():
+                return False, "Usage: carve ring of self-reliance"
             return False, "Usage: carve promise ring   or: carve ring of self-reliance"
         cost = promise_energy(rules) if which == PROMISE_RING else self_reliance_energy(rules)
         energy = int(player_slot(state, actor)["energy"])
@@ -9447,6 +9462,9 @@ def _do_action_core(
         return ok, msg
     if verb == "call":
         from rings import call_ringbearer, call_energy
+        from config import promise_rings_enabled
+        if not promise_rings_enabled():
+            return False, f"Unknown action: {' '.join([verb] + list(args))}"
         text = " ".join(args).lower().replace("'s", "").replace("-", " ")
         if "ringbearer" not in text and text.strip() not in {"ring", "partner"}:
             return False, "Usage: call ringbearer"

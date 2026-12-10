@@ -25,7 +25,9 @@ def notify_disabled() -> bool:
 
 # The real farm save, computed from this file so a test redirect of
 # engine.STATE_PATH cannot make a temp file look live.
-_LIVE_STATE_PATH = Path(__file__).resolve().parent / "state.json"
+from personal import data_dir as _data_dir
+
+_LIVE_STATE_PATH = _data_dir() / "state.json"
 
 
 def is_live_save(state_path: Path | None) -> bool:

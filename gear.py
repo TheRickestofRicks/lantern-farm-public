@@ -82,7 +82,7 @@ RINGS = {
         "name_plural": "rings of self-reliance",
         "description": (
             "A ring carved alone from Pure Runestone Ore on a new moon night. "
-            "Wearing it adds 20 to your energy cap. It cannot be worn together with a Promise Ring."
+            "Wearing it adds 20 to your energy cap. It uses the single ring slot."
         ),
     },
 }
@@ -579,7 +579,7 @@ def wear_item(state: dict, player: str, args: list[str], rules: dict | None = No
 
     text = " ".join(str(a) for a in (args or [])).strip()
     if not text:
-        return False, "Usage: wear <item>   example: wear Promise Ring"
+        return False, "Usage: wear <item>   example: wear boots"
     item = normalize_item(text)
     if not item:
         return False, f"Unknown item {text!r}."

@@ -286,10 +286,13 @@ def upgrade_table(state: dict, player: str, rules: dict | None = None, crops=Non
         return False, f"Upgrading to the Creation Table needs {parts}. {err}"
     _pay_pack_cost(state, player, cost, rules)
     state[TABLE_STAGE_KEY] = STAGE_CREATION
+    from config import promise_rings_enabled
+
     msg = (
         f"{display_name(player)} sets runestone into the Crafting Table and it becomes "
         "the Creation Table. Craft runestones here any day; on an aurora night you can "
-        "enchant a pickaxe or boots, or carve a Promise Ring pair."
+        "enchant a pickaxe or boots"
+        + (", or carve a Promise Ring pair." if promise_rings_enabled() else ".")
     )
     log_append(state, msg, player)
     return True, msg
@@ -745,7 +748,10 @@ def legal_table_actions(state: dict, player: str, rules: dict | None = None) -> 
 
     if energy >= self_reliance_energy(rules) and self_reliance_ring_blocker(state, player, rules) is None:
         out.append("carve ring of self-reliance")
-    if energy >= promise_energy(rules) and promise_ring_blocker(state, player, rules) is None:
+    from config import promise_rings_enabled
+
+    if (promise_rings_enabled() and energy >= promise_energy(rules)
+            and promise_ring_blocker(state, player, rules) is None):
         out.append("carve promise ring")
     if not is_aurora(state):
         return out

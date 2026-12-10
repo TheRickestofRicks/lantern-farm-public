@@ -1787,6 +1787,7 @@ PAGE = r"""<!DOCTYPE html>
     const weatherWord = {sun: "clear and sunny", cloud: "overcast", rain: "rain", storm: "a storm", snow: "snow", aurora: "an aurora night (clear)"};
     const forecastWord = {sun: "clear", cloud: "overcast", rain: "rain", storm: "storm", snow: "snow", aurora: "aurora night"};
     const PLAYERS = __PLAYERS_JSON__;
+    const PROMISE_RINGS = __PROMISE_RINGS__;
     const ROWS = __ROWS__;
     const COLS = __COLS__;
     const CABIN = __CABIN__;
@@ -3140,9 +3141,9 @@ PAGE = r"""<!DOCTYPE html>
       if (String(tile.type || "").indexOf("cabin_") === 0) {
         const labels = {
           cabin_bed: (tile.bed_kind === "single"
-            ? "two single beds side by side. Ending your turn anywhere inside is still cabin sleep. Upgrade to a double bed (8 wood) to sleep close."
+            ? "two single beds side by side. Ending your turn anywhere inside is still cabin sleep. Upgrade to a double bed (8 wood)" + (PROMISE_RINGS ? " to sleep close." : ".")
             : (tile.bed_kind === "double"
-              ? "a double bed. Ending your turn anywhere inside is still cabin sleep. Sleeping close needs Promise Rings and both of you in this bed."
+              ? "a double bed. Ending your turn anywhere inside is still cabin sleep." + (PROMISE_RINGS ? " Sleeping close needs Promise Rings and both of you in this bed." : "")
               : "a clear space for beds. Build single beds here for 5 wood.")),
           cabin_chest: "the cabin chest. Open it from this tile.",
           cabin_fireplace: tile.fire ? "the fireplace, already fueled for tonight." : "the fireplace. Fuel it from this tile.",
@@ -6630,11 +6631,13 @@ PAGE = r"""<!DOCTYPE html>
         } else if (!info.upgraded) {
           meta.textContent = "The Crafting Table. Upgrade it with 2 runestone ore to make the Creation Table, which can craft runestones, work enchants, and carve rings.";
         } else if (info.aurora) {
-          meta.textContent = "An aurora night. You can craft runestones, work enchants, and carve a Promise Ring pair here (both of you at the table).";
+          meta.textContent = PROMISE_RINGS
+            ? "An aurora night. You can craft runestones, work enchants, and carve a Promise Ring pair here (both of you at the table)."
+            : "An aurora night. You can craft runestones and work enchants here.";
         } else {
           meta.textContent = info.new_moon
-            ? "A new moon night. You can craft runestones and carve a ring of self-reliance here; enchants and Promise Rings wait for an aurora night."
-            : "The Creation Table. Craft runestones today; enchants and Promise Rings wait for an aurora night, and the ring of self-reliance for a new moon.";
+            ? "A new moon night. You can craft runestones and carve a ring of self-reliance here; " + (PROMISE_RINGS ? "enchants and Promise Rings wait" : "enchants wait") + " for an aurora night."
+            : "The Creation Table. Craft runestones today; " + (PROMISE_RINGS ? "enchants and Promise Rings wait" : "enchants wait") + " for an aurora night, and the ring of self-reliance for a new moon.";
         }
       }
       const helpEl = $("table-help");
@@ -7189,6 +7192,7 @@ def render_page(viewer: str | None = None) -> str:
         "__TEXT_VIEW_SUMMARY__": flavor("text_view_summary") or "Text view (the same one the other player reads)",
         "__WEB_FOOTER__": footer,
         "__PLAYERS_JSON__": _json.dumps(players_public()),
+        "__PROMISE_RINGS__": _json.dumps(bool(__import__("config").promise_rings_enabled())),
         "__ROWS__": _json.dumps(ROWS),
         "__COLS__": _json.dumps(COLS),
         "__CABIN__": _json.dumps([CABIN_ROW, CABIN_COL]),
