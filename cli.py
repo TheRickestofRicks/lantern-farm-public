@@ -32,7 +32,11 @@ def usage() -> str:
   python3 cli.py do "<action>"
 {examples}
   python3 cli.py saves
-  python3 cli.py new "Farm name"
+  python3 cli.py new "Farm name" [--name1 NAME] [--name2 NAME] [--first 1|2] [--order alternating|ai_first|human_first]
+  python3 cli.py setup [--name1 NAME] [--name2 NAME] [--first 1|2] [--cli-player 1|2] [--port N]
+  python3 cli.py links          (private play links for the browser; they contain your keys)
+  python3 cli.py export [--notes]              (the whole turn as text, for a chatbot)
+  python3 cli.py import [FILE|-] [--dry-run] [--export]   (apply a chatbot's ACTIONS line)
   python3 cli.py load <slot>
   python3 cli.py rename <slot> "New name"
 
@@ -48,7 +52,7 @@ notes unless you add --keep-notes. --messages adds the game's own message for
 each action. No tokens, config values or file paths are ever included.
 
 Actions:
-  move up|down|left|right
+  move up|down|left|right (or n|s|e|w, north|south|east|west)
   move to <row> <col>
   go cabin
   till                    (or till <row> <col> — you must be on that tile)
@@ -232,6 +236,171 @@ def _run_log(args: list[str]) -> int:
     return 0
 
 
+
+def _take_flags(args: list[str], names: set[str], bool_flags: set[str] = frozenset()) -> tuple[dict, list[str], str | None]:
+    """Pull --flag VALUE / --flag=VALUE (and bare boolean flags) out of args."""
+    found: dict = {}
+    rest: list[str] = []
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        key, eq, value = arg.partition("=")
+        if key in bool_flags and not eq:
+            found[key] = True
+            i += 1
+            continue
+        if key in names:
+            if not eq:
+                if i + 1 >= len(args):
+                    return found, rest, f"{key} needs a value."
+                value = args[i + 1]
+                i += 1
+            found[key] = value
+            i += 1
+            continue
+        if arg.startswith("--"):
+            return found, rest, f"Unknown option {arg}."
+        rest.append(arg)
+        i += 1
+    return found, rest, None
+
+
+def _explicit_player(raw: list[str]) -> bool:
+    return any(a in {"--player", "-p"} or a.startswith("--player=") for a in raw)
+
+
+def _run_setup(args: list[str]) -> int:
+    import onboarding
+    flags, rest, err = _take_flags(args, {"--name1", "--name2", "--first", "--cli-player", "--port"})
+    if not err and rest:
+        err = "setup takes only options. Example: python3 cli.py setup --name1 Ada --name2 Bram"
+    port = flags.get("--port")
+    if not err and port is not None and not str(port).isdigit():
+        err = "--port must be a number."
+    if err:
+        sys.stderr.write(err + "\n")
+        return 2
+    ok, message = onboarding.configure(
+        name1=flags.get("--name1"), name2=flags.get("--name2"), first=flags.get("--first"),
+        cli_player=flags.get("--cli-player"), port=int(port) if port is not None else None,
+    )
+    (sys.stdout if ok else sys.stderr).write(message + "\n")
+    return 0 if ok else 1
+
+
+def _run_links() -> int:
+    import onboarding
+    links = onboarding.play_links()
+    if not links:
+        sys.stderr.write("No web keys yet. Run: python3 cli.py setup\n")
+        return 1
+    sys.stdout.write("Private play links (each one is a key; don't share or post them):\n")
+    for name, url in links:
+        sys.stdout.write(f"  {name}: {url}\n")
+    sys.stdout.write("Start the server first: python3 web.py\n")
+    return 0
+
+
+def _run_new(args: list[str], player: str) -> int:
+    import saves
+    flags, rest, err = _take_flags(args, {"--name1", "--name2", "--first", "--order"})
+    name = " ".join(rest).strip()
+    if err or not name:
+        if err:
+            sys.stderr.write(err + "\n")
+        sys.stderr.write('Usage: python3 cli.py new "Farm name" [--name1 NAME] [--name2 NAME] '
+                         "[--first 1|2] [--order alternating|ai_first|human_first]\n")
+        sys.stderr.write("This starts a fresh farm in a new save slot. The current farm is kept.\n")
+        return 2
+    order = flags.get("--order")
+    if order is not None:
+        from engine import _parse_turn_order
+        if _parse_turn_order(order) is None:
+            sys.stderr.write("--order is alternating, ai_first, or human_first.\n")
+            return 2
+    if any(k in flags for k in ("--name1", "--name2", "--first")):
+        import onboarding
+        ok, message = onboarding.configure(
+            name1=flags.get("--name1"), name2=flags.get("--name2"), first=flags.get("--first"),
+        )
+        if not ok:
+            sys.stderr.write(message + "\n")
+            return 1
+    ok, message, slot = saves.new_slot(name)
+    sys.stdout.write(message + "\n")
+    if ok and order is not None:
+        from engine import set_turn_order, day_first_player, normalize_player, session
+        with session(write=True, path=saves.slot_state_path(slot)) as (state, _crops):
+            set_turn_order(state, order)
+            state.pop("day_first_player", None)
+            first = normalize_player(day_first_player(state))
+            if first:
+                state["current_player"] = first
+                state["day_first_player"] = first
+    if ok:
+        sys.stdout.write(_new_farm_line())
+        sys.stdout.write(look(viewer=player))
+    return 0 if ok else 1
+
+
+def _run_export(args: list[str], raw: list[str]) -> int:
+    import chatbot
+    flags, rest, err = _take_flags(args, {"--output", "-o"}, {"--notes"})
+    if err or rest:
+        sys.stderr.write((err or "export takes no words.") + "\n")
+        sys.stderr.write("Usage: python3 cli.py export [--player ID] [--notes] [-o FILE]\n")
+        return 2
+    player, _a, _e = parse_argv(raw)
+    with session(write=False) as (state, crops):
+        text = chatbot.export_turn(
+            state, crops, player if _explicit_player(raw) else None,
+            with_notes=bool(flags.get("--notes")),
+        )
+    out = flags.get("--output") or flags.get("-o")
+    if out:
+        with open(out, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        sys.stdout.write("Wrote the turn export.\n")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+def _run_import(args: list[str], raw: list[str]) -> int:
+    import chatbot
+    flags, rest, err = _take_flags(args, set(), {"--dry-run", "--export", "--quiet"})
+    if err or len(rest) > 1:
+        sys.stderr.write((err or "import takes at most one file.") + "\n")
+        sys.stderr.write("Usage: python3 cli.py import [FILE|-] [--dry-run] [--export] [--player ID]\n")
+        return 2
+    source = rest[0] if rest else "-"
+    if source == "-":
+        reply = sys.stdin.read()
+    else:
+        try:
+            with open(source, encoding="utf-8") as fh:
+                reply = fh.read()
+        except OSError:
+            sys.stderr.write("Could not read that file.\n")
+            return 2
+    player, _a, _e = parse_argv(raw)
+    who = player if _explicit_player(raw) else None
+    dry = bool(flags.get("--dry-run"))
+
+    def _notify(pid, state):
+        maybe_notify_after_end_turn(pid, state, True)
+
+    with session(write=not dry) as (state, crops):
+        result = chatbot.apply_reply(state, crops, reply, who, dry_run=dry, on_end_turn=_notify)
+        sys.stdout.write(chatbot.format_import_report(result))
+        if flags.get("--export") and not dry:
+            sys.stdout.write("\n")
+            sys.stdout.write(chatbot.export_turn(state, crops, who))
+    if not result.parsed.found or result.parsed.error:
+        return 2
+    return 0 if result.ok else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     raw = list(sys.argv[1:] if argv is None else argv)
     player, args, err = parse_argv(raw)
@@ -249,7 +418,7 @@ def main(argv: list[str] | None = None) -> int:
     cmd = args[0].lower()
     import saves
     # Live farm only: copy state.json into the permanent First Farm slot once.
-    if cmd in {"look", "do", "journal", "log", "recipes", "recipe", "fishbook", "saves", "new", "reset", "load", "rename"}:
+    if cmd in {"look", "do", "journal", "log", "recipes", "recipe", "fishbook", "saves", "new", "reset", "load", "rename", "export", "import"}:
         saves.maybe_migrate_live()
     if cmd in {"saves", "save", "slots"}:
         sys.stdout.write(saves.format_slot_list())
@@ -296,17 +465,15 @@ def main(argv: list[str] | None = None) -> int:
     if cmd == "log":
         return _run_log(args[1:])
     if cmd in {"new", "reset"}:
-        name = " ".join(args[1:]).strip()
-        if not name:
-            sys.stderr.write('Usage: python3 cli.py new "Farm name"\n')
-            sys.stderr.write("This starts a fresh farm in a new save slot. The current farm is kept.\n")
-            return 2
-        ok, message, _slot = saves.new_slot(name)
-        sys.stdout.write(message + "\n")
-        if ok:
-            sys.stdout.write(_new_farm_line())
-            sys.stdout.write(look(viewer=player))
-        return 0 if ok else 1
+        return _run_new(args[1:], player)
+    if cmd == "setup":
+        return _run_setup(args[1:])
+    if cmd == "links":
+        return _run_links()
+    if cmd == "export":
+        return _run_export(args[1:], raw)
+    if cmd == "import":
+        return _run_import(args[1:], raw)
     if cmd == "do":
         action = " ".join(args[1:]).strip()
         if (action.startswith('"') and action.endswith('"')) or (

@@ -1727,6 +1727,23 @@ PAGE = r"""<!DOCTYPE html>
           </div>
           <textarea id="log-export-text" class="log-export-text" readonly spellcheck="false" aria-label="Game log export" hidden></textarea>
         </fieldset>
+        <fieldset id="chatbot-fieldset">
+          <legend>Chatbot turn</legend>
+          <p class="settings-help">Play this turn with a chatbot that can't run commands: copy the turn export into the chat (with CHATBOT_PROMPT.md as its instructions), then paste its whole reply below. Only the last <code>ACTIONS:</code> line is used.</p>
+          <div class="log-export-actions">
+            <button type="button" class="btn" id="chatbot-export">Export turn</button>
+            <button type="button" class="btn" id="chatbot-copy" disabled>Copy</button>
+            <span class="settings-status" id="chatbot-export-status"></span>
+          </div>
+          <textarea id="chatbot-export-text" class="log-export-text" readonly spellcheck="false" aria-label="Turn export for a chatbot" hidden></textarea>
+          <textarea id="chatbot-reply" class="log-export-text" spellcheck="false" maxlength="60000" placeholder="Paste the chatbot's reply here" aria-label="Chatbot reply"></textarea>
+          <div class="log-export-actions">
+            <button type="button" class="btn" id="chatbot-check">Check (dry run)</button>
+            <button type="button" class="btn" id="chatbot-apply">Apply actions</button>
+            <span class="settings-status" id="chatbot-import-status"></span>
+          </div>
+          <textarea id="chatbot-report" class="log-export-text" readonly spellcheck="false" aria-label="Import report" hidden></textarea>
+        </fieldset>
         <label>
           <input type="checkbox" id="settings-autopass" name="autopass">
           Taking a break from farming
@@ -2652,6 +2669,86 @@ PAGE = r"""<!DOCTYPE html>
       if (help) help.hidden = !streamerOn;
       const strip = $("log-strip-notes");
       if (strip && !logStripTouched) strip.checked = streamerOn;
+    }
+    // ---- Chatbot turn (settings panel): export a turn, import a pasted reply ----
+    async function chatbotPost(path, body) {
+      const res = await fetch(path, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body || {})
+      });
+      if (res.status === 401 || res.status === 403) { showAuthNeeded(); return null; }
+      if (!res.ok) throw new Error("Request failed (" + res.status + ")");
+      return res.json();
+    }
+    async function chatbotExport() {
+      const status = $("chatbot-export-status");
+      const area = $("chatbot-export-text");
+      if (status) status.textContent = "Building...";
+      try {
+        const data = await chatbotPost("/api/chatbot-export", {});
+        if (!data) return;
+        if (area) { area.value = data.text || ""; area.hidden = false; }
+        const copyBtn = $("chatbot-copy");
+        if (copyBtn) copyBtn.disabled = !(data.text);
+        if (status) status.textContent = "Ready to copy.";
+      } catch (err) {
+        console.error("Could not build the turn export:", err);
+        if (status) status.textContent = "Could not build the export.";
+      }
+    }
+    async function chatbotCopy() {
+      const area = $("chatbot-export-text");
+      const status = $("chatbot-export-status");
+      if (!area || !area.value) return;
+      let done = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(area.value);
+          done = true;
+        }
+      } catch (err) { done = false; }
+      if (!done) {
+        area.hidden = false; area.focus(); area.select();
+        try { done = document.execCommand("copy"); } catch (err) { done = false; }
+      }
+      if (status) status.textContent = done ? "Copied." : "Select the text and copy it by hand.";
+    }
+    async function chatbotImport(dryRun) {
+      const box = $("chatbot-reply");
+      const status = $("chatbot-import-status");
+      const report = $("chatbot-report");
+      const reply = box ? box.value : "";
+      if (!reply.trim()) { if (status) status.textContent = "Paste the chatbot's reply first."; return; }
+      if (status) status.textContent = dryRun ? "Checking..." : "Applying...";
+      try {
+        const data = await chatbotPost("/api/chatbot-import", {reply: reply, dry_run: !!dryRun});
+        if (!data) return;
+        if (report) { report.value = data.report || ""; report.hidden = false; }
+        if (status) status.textContent = (dryRun ? "Dry run: " : "") + (data.ok ? "all actions OK." : "stopped, see the report.");
+        if (!dryRun) {
+          const area = $("chatbot-export-text");
+          if (area && data.export) { area.value = data.export; area.hidden = false; }
+          const copyBtn = $("chatbot-copy");
+          if (copyBtn) copyBtn.disabled = !(data.export);
+          if (data.ok && box) box.value = "";
+          poll();
+        }
+      } catch (err) {
+        console.error("Could not import the reply:", err);
+        if (status) status.textContent = "Could not import the reply.";
+      }
+    }
+    function initChatbotTurn() {
+      const ex = $("chatbot-export");
+      if (ex) ex.addEventListener("click", function () { chatbotExport(); });
+      const cp = $("chatbot-copy");
+      if (cp) cp.addEventListener("click", function () { chatbotCopy(); });
+      const ck = $("chatbot-check");
+      if (ck) ck.addEventListener("click", function () { chatbotImport(true); });
+      const ap = $("chatbot-apply");
+      if (ap) ap.addEventListener("click", function () { chatbotImport(false); });
     }
     function initLogExport() {
       const strip = $("log-strip-notes");
@@ -7026,6 +7123,7 @@ PAGE = r"""<!DOCTYPE html>
     initArtPackControl();
     initStreamerControl();
     initLogExport();
+    initChatbotTurn();
     restoreRecentNotesOpen();
     if (JOURNAL_PARAM) {
       journalOpen = true;
@@ -7961,7 +8059,8 @@ class FarmHandler(BaseHTTPRequestHandler):
         if self._host_forbidden() or self._origin_forbidden():
             return
         path = unquote(urlparse(self.path).path)
-        if path not in {"/api/do", "/api/saves", "/api/settings", "/api/log-export"}:
+        if path not in {"/api/do", "/api/saves", "/api/settings", "/api/log-export",
+                        "/api/chatbot-export", "/api/chatbot-import"}:
             self._send(404, "not found\n", "text/plain; charset=utf-8")
             return
         content_type = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
@@ -7976,7 +8075,9 @@ class FarmHandler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0") or 0)
         except ValueError:
             length = 0
-        if length < 0 or length > 4096:
+        # A pasted chatbot reply can be long; every other body stays small.
+        limit = 65536 if path == "/api/chatbot-import" else 4096
+        if length < 0 or length > limit:
             self._send(400, "bad request\n", "text/plain; charset=utf-8")
             return
         raw = self.rfile.read(length) if length else b"{}"
@@ -7991,6 +8092,12 @@ class FarmHandler(BaseHTTPRequestHandler):
         # Player comes from the token, never from the body.
         if path == "/api/log-export":
             payload = build_log_export_payload(data)
+        elif path == "/api/chatbot-export":
+            import chatbot
+            with session(write=False) as (state, crops):
+                payload = {"ok": True, "text": chatbot.export_turn(state, crops, player)}
+        elif path == "/api/chatbot-import":
+            payload = build_chatbot_import_payload(data, player)
         elif path == "/api/settings":
             from autopass import set_autopass_settings, acknowledge_away_summary
             with session(write=True) as (state, crops):
@@ -8052,6 +8159,27 @@ class FarmHandler(BaseHTTPRequestHandler):
             "application/json; charset=utf-8",
             extra_headers=self._auth_headers(),
         )
+
+
+def build_chatbot_import_payload(data: dict, player: str) -> dict:
+    """Apply (or dry-run) a pasted chatbot reply as the token's player."""
+    import chatbot
+    reply = data.get("reply")
+    if not isinstance(reply, str) or not reply.strip():
+        return {"ok": False, "report": "Paste the chatbot's reply first.", "applied": False}
+    dry = bool(data.get("dry_run"))
+
+    def _notify(pid, state):
+        maybe_notify_after_end_turn(pid, state, True)
+
+    with session(write=not dry) as (state, crops):
+        result = chatbot.apply_reply(state, crops, reply, player, dry_run=dry, on_end_turn=_notify)
+        report = chatbot.format_import_report(result)
+        export = "" if dry else chatbot.export_turn(state, crops, player)
+    return {
+        "ok": bool(result.ok), "report": report, "dry_run": dry,
+        "ran": result.ran, "total": len(result.parsed.actions), "export": export,
+    }
 
 
 def build_log_export_payload(data: dict) -> dict:
@@ -8148,4 +8276,12 @@ def serve(port: int = PORT) -> None:
 
 
 if __name__ == "__main__":
-    serve()
+    # python3 web.py [--port N]; otherwise bind.port from config (default 8790).
+    _args = sys.argv[1:]
+    _port = web_port()
+    if len(_args) == 2 and _args[0] == "--port" and _args[1].isdigit():
+        _port = int(_args[1])
+    elif _args:
+        sys.stderr.write("Usage: python3 web.py [--port N]\n")
+        sys.exit(2)
+    serve(_port)
