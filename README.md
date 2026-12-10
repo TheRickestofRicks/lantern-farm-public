@@ -483,7 +483,7 @@ real season (~90 days, or ~6 real days per game day).
 | turnip | 9 | — | 8G | 22G | 4 fast + 8 slow | 1–2 | spring, autumn | spring |
 | radish | 4 | — | 6G | 14G | 4 fast + 4 slow | 1–3 | spring, autumn | spring |
 | lettuce | 7 | — | 7G | 18G | 6 fast + 2 slow | 1–2 | spring, autumn | spring |
-| spinach | 6 | — | 7G | 16G | 4 fast + 4 slow | 1–2 | spring, autumn | spring |
+| spinach | 6 | — | 7G | 16G | 4 fast + 4 slow | 1–2 | spring–winter (frost-hardy) | spring, autumn |
 | pea | 10 | 4 | 12G | 15G | 3 fast + 5 slow | 1–3 | spring, summer | spring |
 | carrot | 12 | — | 12G | 32G | 3 fast + 7 slow | 1–2 | spring–winter | spring |
 | beet | 11 | — | 10G | 24G | 4 fast + 8 slow | 1–2 | spring, summer, autumn | spring |
@@ -496,8 +496,14 @@ real season (~90 days, or ~6 real days per game day).
 | pumpkin | 33 | — | 18G | 45G | 5 fast + 15 slow | 1–2 | spring–autumn | spring |
 | corn | 28 | — | 14G | 24G | 4 fast + 10 slow | 1–2 | spring–autumn | spring |
 | onion | 31 | — | 9G | 20G | 3 fast + 5 slow | 1–2 | spring–autumn | spring |
+| kale | 9 | 5 | 14G | 22G | 3 fast + 6 slow | 1–2 | spring, autumn, winter (frost-hardy) | spring, autumn, early winter |
+| garlic (clove) | 26 | — | 12G | 46G | 1 fast + 4 slow | 1–2 | autumn, winter, spring (frost-hardy) | autumn |
+| winter onion | 20 | — | 8G | 26G | 3 fast + 4 slow | 1–3 | autumn, winter, spring (frost-hardy) | autumn |
+| wild onion (bulb) | 8 to settle; picks the next spring | 4 | 6G | 8G | 3 fast + 3 slow | 1–3 | autumn, spring (dormant winter and summer) | autumn |
 | rhubarb (crown) | 10 to settle; harvests the next spring | 6 | 25G | 28G | 6 | 1–3 | spring, summer (dormant autumn/winter) | spring |
 | asparagus (crown) | 10 to settle; harvests the next spring | 5 | 30G | 32G | 10 | 1–3 | spring, summer (dormant autumn/winter) | spring |
+
+Overwintering crops (2026-12-10). Spinach, kale, garlic and winter onion are frost-hardy: snow and the first winter dawn do not hurt them, and they grow through winter on the days it is not snowing (water them by hand on clear days; snow keeps the soil wet but pauses growth). Garlic, winter onion and wild onion are only sold in autumn. Garlic and winter onion are planted in autumn and pulled in late winter or spring; kale keeps putting out leaves every 5 days. Wild onion is a perennial bed of the hill's wild onion: plant it in autumn, it goes dormant through winter and wakes in spring, then gives wild onions every 4 days until summer sends it dormant again (about two years). Its harvest is the same wild onion you forage, so soups take it.
 
 Rhubarb and asparagus are perennials, started from a crown. Like June-bearing strawberries, they establish in the first year and are ready to harvest the spring after their first winter. Rhubarb lives about three years; asparagus about four.
 

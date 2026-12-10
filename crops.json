@@ -42,7 +42,15 @@
     "rhubarb_crown": 0,
     "rhubarb": 0,
     "asparagus_crown": 0,
-    "asparagus": 0
+    "asparagus": 0,
+    "kale_seed": 0,
+    "kale": 0,
+    "garlic_seed": 0,
+    "garlic": 0,
+    "winter_onion_seed": 0,
+    "winter_onion": 0,
+    "wild_onion_seed": 0,
+    "wild_onion": 0
   },
   "crops": {
     "strawberry": {
@@ -312,12 +320,14 @@
       "eat_energy": 8,
       "available": true,
       "shop_seasons": [
-        "spring"
+        "spring",
+        "autumn"
       ],
       "seasons": [
         "spring",
         "summer",
-        "autumn"
+        "autumn",
+        "winter"
       ],
       "stages": [
         {
@@ -346,10 +356,11 @@
         2
       ],
       "min_harvest_growth": 70,
-      "description": "Dark, iron-rich leaves that come up quickly in cool soil. A spring or autumn crop; it bolts when the days turn hot.",
+      "description": "Dark, iron-rich leaves that come up quickly in cool soil. Sow it in spring or autumn: it bolts when the days turn hot, but it shrugs off frost and will keep growing through a mild winter on the days it is not snowing.",
       "eat_fast": 4,
       "eat_slow": 4,
-      "eat_crash": 0
+      "eat_crash": 0,
+      "frost_hardy": true
     },
     "pea": {
       "name": "pea",
@@ -1034,6 +1045,211 @@
       "description": "A perennial started from a crown. It spends the first year settling in, then returns with harvestable spears each spring after its first winter, like a June-bearing berry. It rests through autumn and winter and can live about four years.",
       "eat_fast": 4,
       "eat_slow": 6,
+      "eat_crash": 0
+    },
+    "kale": {
+      "name": "kale",
+      "name_plural": "kale",
+      "grow_days": 9,
+      "regrow_days": 5,
+      "seed_price": 14,
+      "sell_price": 22,
+      "eat_energy": 9,
+      "available": true,
+      "frost_hardy": true,
+      "shop_seasons": [
+        "spring",
+        "autumn"
+      ],
+      "seasons": [
+        "spring",
+        "autumn",
+        "winter"
+      ],
+      "stages": [
+        {
+          "id": "seed",
+          "at": 0,
+          "label": "seed"
+        },
+        {
+          "id": "sprouting",
+          "at": 2,
+          "label": "sprouting"
+        },
+        {
+          "id": "growing",
+          "at": 5,
+          "label": "growing"
+        },
+        {
+          "id": "mature",
+          "at": 9,
+          "label": "mature"
+        }
+      ],
+      "yield_range": [
+        1,
+        2
+      ],
+      "min_harvest_growth": 70,
+      "description": "A hardy, frilly green that tastes sweeter after a frost. Sow it in spring or autumn; it keeps putting out leaves every few days through autumn and winter, but is too tender for summer heat.",
+      "eat_fast": 3,
+      "eat_slow": 6,
+      "eat_crash": 0
+    },
+    "garlic": {
+      "name": "garlic",
+      "name_plural": "garlic",
+      "grow_days": 26,
+      "seed_price": 12,
+      "sell_price": 46,
+      "eat_energy": 5,
+      "available": true,
+      "frost_hardy": true,
+      "shop_seasons": [
+        "autumn"
+      ],
+      "shop_last_season": "autumn",
+      "seasons": [
+        "autumn",
+        "winter",
+        "spring"
+      ],
+      "stages": [
+        {
+          "id": "seed",
+          "at": 0,
+          "label": "clove"
+        },
+        {
+          "id": "sprouting",
+          "at": 4,
+          "label": "sprouting"
+        },
+        {
+          "id": "growing",
+          "at": 12,
+          "label": "growing"
+        },
+        {
+          "id": "mature",
+          "at": 26,
+          "label": "mature"
+        }
+      ],
+      "yield_range": [
+        1,
+        2
+      ],
+      "min_harvest_growth": 70,
+      "description": "A clove pushed into the soil in autumn. It roots before the cold, sits through winter under the snow, and is ready in spring: a slow crop that sells well. Summer heat is too much for it, so pull it in spring.",
+      "eat_fast": 1,
+      "eat_slow": 4,
+      "eat_crash": 0
+    },
+    "winter_onion": {
+      "name": "winter onion",
+      "name_plural": "winter onions",
+      "grow_days": 20,
+      "seed_price": 8,
+      "sell_price": 26,
+      "eat_energy": 7,
+      "available": true,
+      "frost_hardy": true,
+      "shop_seasons": [
+        "autumn"
+      ],
+      "shop_last_season": "autumn",
+      "seasons": [
+        "autumn",
+        "winter",
+        "spring"
+      ],
+      "stages": [
+        {
+          "id": "seed",
+          "at": 0,
+          "label": "seed"
+        },
+        {
+          "id": "sprouting",
+          "at": 4,
+          "label": "sprouting"
+        },
+        {
+          "id": "growing",
+          "at": 10,
+          "label": "growing"
+        },
+        {
+          "id": "mature",
+          "at": 20,
+          "label": "mature"
+        }
+      ],
+      "yield_range": [
+        1,
+        3
+      ],
+      "min_harvest_growth": 70,
+      "description": "A hardy bunching onion sown in autumn. The green tops stand up to snow and the thick stalks are ready by late winter or early spring, well before the main onion crop is even planted. It does not like summer.",
+      "eat_fast": 3,
+      "eat_slow": 4,
+      "eat_crash": 0
+    },
+    "wild_onion": {
+      "name": "wild onion",
+      "name_plural": "wild onions",
+      "grow_days": 8,
+      "regrow_days": 4,
+      "seed_price": 6,
+      "sell_price": 8,
+      "eat_energy": 6,
+      "available": true,
+      "shop_seasons": [
+        "autumn"
+      ],
+      "seasons": [
+        "autumn",
+        "spring"
+      ],
+      "stages": [
+        {
+          "id": "seed",
+          "at": 0,
+          "label": "seed"
+        },
+        {
+          "id": "sprouting",
+          "at": 2,
+          "label": "sprouting"
+        },
+        {
+          "id": "growing",
+          "at": 4,
+          "label": "growing"
+        },
+        {
+          "id": "mature",
+          "at": 8,
+          "label": "mature"
+        }
+      ],
+      "yield_range": [
+        1,
+        3
+      ],
+      "min_harvest_growth": 70,
+      "perennial": true,
+      "lifespan_seasons": 8,
+      "fruiting_after_dormancy": true,
+      "fruiting_seasons": [
+        "spring"
+      ],
+      "description": "The hill's wild onion, tamed into a bed. Plant the bulbs in autumn: they settle in, go dormant under the winter, and wake in spring with onion tops to pick every few days. It dies back in summer, rests through winter, and comes back for about two years.",
+      "eat_fast": 3,
+      "eat_slow": 3,
       "eat_crash": 0
     }
   }

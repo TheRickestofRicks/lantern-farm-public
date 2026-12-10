@@ -541,6 +541,7 @@ P = {
     "onion_skin": "#c9a050",
     "rhubarb": "#c04048",
     "rhubarb_leaf": "#3d6b3a",
+    "kale": "#2a5a44",
     "asparagus": "#4a7a38",
     "asparagus_tip": "#6a9a48",
     "berry": "#c43c3c",
@@ -948,6 +949,10 @@ def _crop_layer(kind: str, stage: str) -> str:
             "pumpkin": P["leaf"],
             "corn": P["corn_husk"],
             "onion": P["leaf3"],
+            "winter_onion": P["leaf3"],
+            "wild_onion": P["leaf3"],
+            "garlic": P["leaf3"],
+            "kale": P["kale"],
             "rhubarb": P["rhubarb_leaf"],
             "asparagus": P["asparagus"],
         }.get(kind, P["leaf"])
@@ -969,7 +974,7 @@ def _crop_layer(kind: str, stage: str) -> str:
             extra = f'<ellipse cx="{x}" cy="{y+8}" rx="7" ry="6" fill="{P["radish"]}"/>'
         elif kind == "beet":
             extra = f'<ellipse cx="{x}" cy="{y+8}" rx="8" ry="7" fill="{P["beet"]}"/>'
-        elif kind == "onion":
+        elif kind in {"onion", "winter_onion", "wild_onion", "garlic"}:
             extra = f'<ellipse cx="{x}" cy="{y+8}" rx="7" ry="6" fill="{P["onion"]}"/>'
         elif kind == "tomato":
             extra = f'<ellipse cx="{x}" cy="{y-2}" rx="5" ry="5" fill="{P["berry_unripe"]}"/>'
@@ -1023,6 +1028,12 @@ def _crop_layer(kind: str, stage: str) -> str:
         return _corn_ear(x, y)
     if kind == "onion":
         return _onion_bulb(x, y)
+    if kind in {"winter_onion", "garlic"}:
+        return _onion_bulb(x, y, 0.85)
+    if kind == "wild_onion":
+        return _onion_bulb(x, y, 0.65)
+    if kind == "kale":
+        return _leafy_head(x, y, P["kale"], P["leaf3"], 1.0)
     if kind == "rhubarb":
         return _rhubarb_mature(x, y)
     if kind == "asparagus":

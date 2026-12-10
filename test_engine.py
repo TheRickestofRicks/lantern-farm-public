@@ -1924,7 +1924,9 @@ class SpringCropsAndShop(unittest.TestCase):
     def test_shop_sells_strawberry_not_later_crops(self):
         from engine import shop_kinds, crop_in_shop, legal_actions
         spring = shop_kinds(self.crops, "spring")
-        self.assertEqual(shop_kinds(self.crops), spring)
+        # With no season given every crop is listed; the autumn-only bulbs are the only extras.
+        autumn_only = {"garlic", "winter_onion", "wild_onion"}
+        self.assertEqual([k for k in shop_kinds(self.crops) if k not in autumn_only], spring)
         for kind in (
             "strawberry", "everbearing", "turnip", "radish", "lettuce", "spinach",
             "pea", "carrot", "beet", "potato", "bush_bean", "cucumber", "zucchini",
@@ -3079,6 +3081,7 @@ class ArtPackAndPage(unittest.TestCase):
             "beet_seed", "potato_seed", "bush_bean_seed", "cucumber_seed",
             "zucchini_seed", "tomato_seed", "pumpkin_seed", "corn_seed",
             "onion_seed", "rhubarb_crown", "asparagus_crown",
+            "kale", "kale_seed", "garlic", "garlic_seed", "winter_onion", "winter_onion_seed", "wild_onion_seed",
             "rhubarb_strawberry_jam", "garden_salad", "roasted_potatoes",
             "pumpkin_soup",
             "axe", "wood", "chestnut_wood", "oak_wood", "maple_wood", "wild_onion", "wild_berry", "wild_mushroom",
@@ -10041,19 +10044,175 @@ class FrostAndWitheredDisplay(unittest.TestCase):
         self.assertIn("watered today", empty)
         self.assertIn("reverts", empty)
 
-    def test_spinach_is_not_frost_hardy(self):
+    def test_spinach_is_frost_hardy_now_but_lettuce_is_not(self):
         info = crop_info(self.crops, "spinach")
-        self.assertFalse(bool(info.get("frost_hardy")))
+        self.assertTrue(info.get("frost_hardy"))
+        self.assertIn("winter", info["seasons"])
         seed = find_weather_seed({46: "sun"}, self.rules, self.crops)
         state = fresh_state(self.crops, weather_seed=seed, rules=self.rules)
         state["day"] = 45
         state["season"] = "autumn"
         state["weather"] = "sun"
         self._plot(state, 1, 1, "spinach", "growing", growth=40, days_grown=3)
+        self._plot(state, 1, 2, "lettuce", "growing", growth=40, days_grown=3)
         ok, msg = sleep(state, self.crops, self.rules)
         self.assertTrue(ok, msg)
-        self.assertEqual(get_tile(state, 1, 1)["crop"]["stage"], "withered")
+        self.assertEqual(get_tile(state, 1, 1)["crop"]["stage"], "growing")
+        self.assertEqual(get_tile(state, 1, 2)["crop"]["stage"], "withered")
 
+    OVERWINTER = ("spinach", "kale", "garlic", "winter_onion")
+
+    def test_overwintering_crops_are_registered_everywhere(self):
+        import json
+        from engine import crop_info
+        from inventory import item_name
+        manifest = json.loads((Path(__file__).resolve().parent / "static/packs/storybook/manifest.json").read_text())
+        for kind in ("kale", "garlic", "winter_onion", "wild_onion"):
+            info = crop_info(self.crops, kind)
+            self.assertTrue(info, kind)
+            self.assertIn(kind, self.crops["starting_inventory"])
+            self.assertIn(kind + "_seed", self.crops["starting_inventory"])
+            for stage in ("seed", "sprouting", "growing", "mature", "withered"):
+                self.assertIn(f"{kind}_{stage}", manifest["overlays"], f"{kind}_{stage}")
+                self.assertTrue((Path(__file__).resolve().parent / "static/packs/storybook" / manifest["overlays"][f"{kind}_{stage}"]).exists())
+            self.assertIn(kind, manifest["items"])
+            self.assertIn(kind + "_seed", manifest["items"])
+            self.assertTrue(item_name(kind + "_seed", 1, self.crops, self.rules).endswith("seed"))
+            self.assertIn("description", info)
+        for kind in ("wild_onion",):
+            for stage in ("dormant", "regrowing"):
+                self.assertIn(f"{kind}_{stage}", manifest["overlays"])
+        # The classic SVG art draws them too.
+        import sprites
+        for kind in ("kale", "garlic", "winter_onion", "wild_onion"):
+            generic = sprites._crop_layer("turnip_not_a_kind", "mature")
+            for stage in ("sprouting", "growing", "mature"):
+                self.assertIn("<", sprites._crop_layer(kind, stage), (kind, stage))
+            self.assertNotEqual(sprites._crop_layer(kind, "mature"), generic)
+
+    def test_overwintering_crops_are_sold_in_the_right_seasons(self):
+        from engine import crop_for_sale, crop_info, shop_kinds
+        def sold(kind, season, day):
+            return crop_for_sale(crop_info(self.crops, kind), season, day=day, crops=self.crops)
+        # Autumn is when garlic cloves, winter onions and wild onion bulbs go in.
+        for kind in ("garlic", "winter_onion", "wild_onion", "kale", "spinach"):
+            self.assertTrue(sold(kind, "autumn", 31), kind)
+        # Garlic, winter onion and wild onion are autumn-only at the stall.
+        for kind in ("garlic", "winter_onion", "wild_onion"):
+            self.assertFalse(sold(kind, "winter", 46), kind)
+            self.assertFalse(sold(kind, "spring", 1), kind)
+            self.assertFalse(sold(kind, "summer", 16), kind)
+        # Kale and spinach also go in during spring, and a hardy crop with time left can go in early winter.
+        self.assertTrue(sold("kale", "spring", 1))
+        self.assertTrue(sold("spinach", "spring", 1))
+        self.assertTrue(sold("kale", "winter", 46))
+        self.assertTrue(sold("spinach", "winter", 46))
+        self.assertFalse(sold("kale", "summer", 16))
+        self.assertIn("garlic", shop_kinds(self.crops, "autumn", day=31))
+        self.assertNotIn("garlic", shop_kinds(self.crops, "winter", day=46))
+
+    def test_overwintering_crops_survive_the_first_winter_and_grow_only_on_clear_days(self):
+        seed = find_weather_seed({46: "sun", 47: "snow", 48: "sun", 49: "snow"}, self.rules, self.crops)
+        state = fresh_state(self.crops, weather_seed=seed, rules=self.rules)
+        state["day"] = 45
+        state["season"] = "autumn"
+        state["weather"] = "sun"
+        spots = [(1, 1), (1, 2), (2, 1), (2, 2)]
+        for (row, col), kind in zip(spots, self.OVERWINTER):
+            self._plot(state, row, col, kind, "growing", growth=40, days_grown=3)
+        grown = {}
+        for _ in range(4):
+            for row, col in spots:
+                get_tile(state, row, col)["watered"] = True
+            ok, msg = sleep(state, self.crops, self.rules)
+            self.assertTrue(ok, msg)
+            for (row, col), kind in zip(spots, self.OVERWINTER):
+                crop = get_tile(state, row, col)["crop"]
+                self.assertNotIn(crop["stage"], {"withered", "frost_bitten", "dormant"}, (kind, state["day"]))
+                self.assertEqual(int(crop.get("off_season_days") or 0), 0)
+                grown.setdefault(kind, []).append(float(crop["growth"]))
+        self.assertEqual(state["season"], "winter")
+        for kind, series in grown.items():
+            # Grew over the clear days, and did not move on the snow days (the day after a snow dawn).
+            self.assertGreater(series[-1], 40, kind)
+            self.assertEqual(series[2], series[1], kind)
+
+    def test_garlic_planted_in_autumn_is_ready_to_pull_in_spring(self):
+        state = fresh_state(self.crops, weather_seed=3, rules=self.rules)
+        state["day"] = 31
+        state["season"] = "autumn"
+        state["weather"] = "sun"
+        till(state, self.crops, 1, 1)
+        give_seeds(state, "garlic", 1)
+        ok, msg = plant(state, self.crops, 1, 1, "garlic")
+        self.assertTrue(ok, msg)
+        no_weeds = no_weed_rules()
+        for _ in range(75):
+            tile = get_tile(state, 1, 1)
+            tile["watered"] = True
+            ok, msg = sleep(state, self.crops, no_weeds)
+            self.assertTrue(ok, msg)
+            crop = get_tile(state, 1, 1)["crop"]
+            self.assertNotIn(crop["stage"], {"withered", "frost_bitten"}, (state["day"], state["season"], crop["stage"]))
+            if crop["stage"] == "mature":
+                break
+        self.assertEqual(crop["stage"], "mature")
+        self.assertIn(state["season"], {"winter", "spring"})
+        ok, msg = harvest(state, self.crops, 1, 1)
+        self.assertTrue(ok, msg)
+        self.assertGreaterEqual(state["inventory"]["garlic"], 1)
+
+    def test_wild_onion_planted_in_autumn_sleeps_through_winter_and_wakes_in_spring(self):
+        state = fresh_state(self.crops, weather_seed=5, rules=self.rules)
+        state["day"] = 31
+        state["season"] = "autumn"
+        state["weather"] = "sun"
+        till(state, self.crops, 1, 1)
+        give_seeds(state, "wild_onion", 1)
+        ok, msg = plant(state, self.crops, 1, 1, "wild_onion")
+        self.assertTrue(ok, msg)
+        no_weeds = no_weed_rules()
+        seen_dormant = False
+        woke = False
+        for _ in range(60):
+            get_tile(state, 1, 1)["watered"] = True
+            ok, msg = sleep(state, self.crops, no_weeds)
+            self.assertTrue(ok, msg)
+            crop = get_tile(state, 1, 1)["crop"]
+            self.assertNotEqual(crop["stage"], "withered", (state["day"], state["season"]))
+            if state["season"] == "winter":
+                self.assertEqual(crop["stage"], "dormant", state["day"])
+                seen_dormant = True
+                ok, msg = water(state, self.crops, 1, 1)
+                self.assertFalse(ok)
+                self.assertIn("dormant", msg.lower())
+            if state["season"] == "spring" and crop["stage"] != "dormant":
+                woke = True
+                break
+        self.assertTrue(seen_dormant)
+        self.assertTrue(woke)
+        self.assertTrue(get_tile(state, 1, 1)["crop"].get("overwintered"))
+        for _ in range(12):
+            get_tile(state, 1, 1)["watered"] = True
+            ok, msg = sleep(state, self.crops, no_weeds)
+            self.assertTrue(ok, msg)
+            if get_tile(state, 1, 1)["crop"]["stage"] == "mature":
+                break
+        ok, msg = harvest(state, self.crops, 1, 1)
+        self.assertTrue(ok, msg)
+        self.assertGreaterEqual(state["inventory"]["wild_onion"], 1)
+        self.assertEqual(get_tile(state, 1, 1)["crop"]["stage"], "regrowing")
+
+    def test_wild_onion_cannot_be_planted_in_winter_or_summer(self):
+        for season, day in (("winter", 46), ("summer", 16)):
+            state = fresh_state(self.crops, weather_seed=5, rules=self.rules)
+            state["day"] = day
+            state["season"] = season
+            till(state, self.crops, 1, 1)
+            give_seeds(state, "wild_onion", 1)
+            ok, msg = plant(state, self.crops, 1, 1, "wild_onion")
+            self.assertFalse(ok, season)
+            self.assertIn("only grows in", msg)
 
 
 
@@ -19561,11 +19720,11 @@ class RecipeGaps20261203(unittest.TestCase):
     def test_group_membership_and_labels(self):
         from inventory import ingredient_group_items, ingredient_group_label
         self.assertEqual(set(ingredient_group_items("any_berry")), {"strawberry", "everbearing"})
-        self.assertEqual(set(ingredient_group_items("any_onion")), {"onion", "wild_onion"})
+        self.assertEqual(set(ingredient_group_items("any_onion")), {"onion", "wild_onion", "winter_onion"})
         self.assertEqual(set(ingredient_group_items("any_squash")), {"pumpkin", "kabocha"})
         veg = set(ingredient_group_items("any_vegetable"))
         for name in ("radish", "lettuce", "spinach", "pea", "beet", "potato", "bush_bean", "cucumber", "zucchini",
-                     "tomato", "corn", "onion", "asparagus", "carrot", "turnip", "wild_onion"):
+                     "tomato", "corn", "onion", "asparagus", "carrot", "turnip", "wild_onion", "kale", "winter_onion", "garlic"):
             self.assertIn(name, veg)
         for name in ("pumpkin", "kabocha", "rhubarb", "strawberry", "milk"):
             self.assertNotIn(name, veg)

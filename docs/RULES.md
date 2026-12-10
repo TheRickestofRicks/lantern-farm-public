@@ -177,7 +177,9 @@ Every winter has one guaranteed aurora night. Its day is picked from the weather
 
 Aurora nights are always forecast accurately, and they never appear as a mistaken forecast for some other day. An aurora is a clear night, made for work at the Creation Table.
 
-On a snow day, and again on the first dawn of winter, frost hits annuals that are not frost-hardy. A ripe plant becomes frost-bitten and can be harvested once. A whole-plant (single-harvest) crop leaves the plot clear, the same as a normal harvest; a regrowing or perennial plant is then spent and must be cleared. An unripe plant withers. Perennials and frost-hardy crops are safe. Frost-hardy crops are turnip, radish, carrot, beet, and kabocha. Pumpkin is not frost-hardy.
+On a snow day, and again on the first dawn of winter, frost hits annuals that are not frost-hardy. A ripe plant becomes frost-bitten and can be harvested once. A whole-plant (single-harvest) crop leaves the plot clear, the same as a normal harvest; a regrowing or perennial plant is then spent and must be cleared. An unripe plant withers. Perennials and frost-hardy crops are safe. Frost-hardy crops are turnip, radish, carrot, beet, kabocha, spinach, kale, garlic, and winter onion. Pumpkin is not frost-hardy.
+
+**Overwintering crops (2026-12-10).** Spinach (now spring to winter), kale (spring, autumn, winter; picked every 5 days), garlic (26 days, autumn to spring, sells 46G) and winter onion (20 days, autumn to spring, sells 26G) are frost-hardy: frost does not touch them and winter air does not wither them. They only grow on winter days that are not snowing, and only if watered (snow keeps the soil wet but pauses growth), so a clear winter day is a day to water. Garlic cloves, winter onion sets and wild onion bulbs are sold only in autumn; kale and spinach are also sold in spring and early winter. Wild onion is a perennial: plant it in autumn, it goes dormant through winter (no water needed), wakes in spring and gives wild onions every 4 days until summer sends it dormant again; it lives about two years. The harvest is the ordinary wild onion, so every wild onion recipe takes it.
 
 ---
 

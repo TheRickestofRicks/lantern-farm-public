@@ -432,10 +432,10 @@ for _tier in FISH_TIER_ORDER:
 # (Strawberry jam's own berries and the mushroom soup pool predate groups and keep their code.)
 _EXTRA_GROUPS: dict[str, tuple[str, ...]] = {
     "any_berry": ("everbearing", "strawberry"),
-    "any_onion": ("wild_onion", "onion"),
+    "any_onion": ("wild_onion", "onion", "winter_onion"),
     "any_vegetable": (
         "wild_onion", "radish", "pea", "spinach", "bush_bean", "zucchini", "lettuce", "cucumber",
-        "onion", "potato", "turnip", "tomato", "beet", "corn", "carrot", "asparagus",
+        "onion", "potato", "turnip", "tomato", "beet", "corn", "carrot", "asparagus", "kale", "winter_onion", "garlic",
     ),
     "any_squash": ("pumpkin", "kabocha"),
     "any_jam": ("wild_berry_jam", "rhubarb_jam", "strawberry_jam", "rhubarb_strawberry_jam"),
